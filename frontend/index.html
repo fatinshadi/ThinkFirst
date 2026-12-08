@@ -1,0 +1,433 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!-- "only light" opts out of Chrome's automatic dark theme, which otherwise repaints the page. -->
+<meta name="color-scheme" content="only light">
+<meta name="theme-color" content="#F6FBF9">
+<title>ThinkFirst - AI that makes you think harder</title>
+<meta name="description" content="ThinkFirst is a Socratic writing coach. It asks the questions. You write the essay.">
+<!-- Spark face logo as favicon (same data URI as the header logo image). -->
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='14 8 92 124'%3E%3Cpath d='M35.3 90A42 42 0 1 1 84.7 90L76 106H44z' fill='%23FFD95A' stroke='%2312303A' stroke-width='5' stroke-linejoin='round'/%3E%3Crect x='42' y='106' width='36' height='10' rx='5' fill='%23CFC6FF' stroke='%2312303A' stroke-width='5'/%3E%3Crect x='45' y='116' width='30' height='10' rx='5' fill='%232B2194' stroke='%2312303A' stroke-width='5'/%3E%3Cpath d='M36 42a28 28 0 0 1 13-16' fill='none' stroke='%23fff' stroke-width='6' stroke-linecap='round'/%3E%3Ccircle cx='39' cy='71' r='7' fill='%23FF7F66' opacity='.55'/%3E%3Ccircle cx='81' cy='71' r='7' fill='%23FF7F66' opacity='.55'/%3E%3Ccircle cx='46' cy='54' r='7.5' fill='%2312303A'/%3E%3Ccircle cx='49' cy='51' r='2.6' fill='%23fff'/%3E%3Ccircle cx='74' cy='54' r='7.5' fill='%2312303A'/%3E%3Ccircle cx='77' cy='51' r='2.6' fill='%23fff'/%3E%3Cpath d='M47 70q13 12 26 0' fill='none' stroke='%2312303A' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,800&family=Nunito:wght@400;600;700&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<!-- Inline SVG sprite: logo, Spark mascot faces and UI icons. All decorative. -->
+<svg class="sprite" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+  <symbol id="logo-mark" viewBox="0 0 64 64">
+    <rect x="2" y="2" width="60" height="60" rx="18" fill="#2B2194"/>
+    <path d="M32 12a13 13 0 0 0-7.8 23.4c1.1.9 1.8 2.2 1.8 3.6V42h12v-3c0-1.4.7-2.7 1.8-3.6A13 13 0 0 0 32 12z" fill="#FFC93C"/>
+    <rect x="26" y="45" width="12" height="5" rx="2.5" fill="#FF8FBF"/>
+    <path d="M49 10l1.6 4.2 4.2 1.6-4.2 1.6L49 21.6l-1.6-4.2-4.2-1.6 4.2-1.6z" fill="#FFFDF7"/>
+  </symbol>
+
+  <!-- Spark: a round lightbulb character. Base body shared by every expression. -->
+  <symbol id="spark-sparkle" viewBox="-8 -8 16 16"><path d="M0-7L2-2 7 0 2 2 0 7-2 2-7 0-2-2z"/></symbol>
+  <symbol id="spark-base" viewBox="0 0 120 140">
+    <circle cx="60" cy="56" r="52" fill="#FFD95A" opacity=".28"/>
+    <path d="M35.3 90A42 42 0 1 1 84.7 90L76 106H44z" fill="#FFD95A" stroke="#12303A" stroke-width="3" stroke-linejoin="round"/>
+    <path d="M50 101q5-9 10 0t10 0" fill="none" stroke="#FFB347" stroke-width="3" stroke-linecap="round"/>
+    <rect x="42" y="106" width="36" height="9" rx="4.5" fill="#CFC6FF" stroke="#12303A" stroke-width="3"/>
+    <rect x="45" y="115" width="30" height="9" rx="4.5" fill="#2B2194" stroke="#12303A" stroke-width="3"/>
+    <path d="M54 124h12l-3 6h-6z" fill="#12303A"/>
+    <path d="M36 42a28 28 0 0 1 13-16" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".85"/>
+    <circle cx="39" cy="70" r="6" fill="#FF7F66" opacity=".45"/>
+    <circle cx="81" cy="70" r="6" fill="#FF7F66" opacity=".45"/>
+  </symbol>
+  <!-- Curious (step 1 hero): eyes up-right, raised brow, little "o" mouth -->
+  <symbol id="spark-curious" viewBox="0 0 120 140">
+    <use href="#spark-base" width="120" height="140"/>
+    <circle cx="46" cy="54" r="6.5" fill="#12303A"/><circle cx="48.5" cy="51.5" r="2.2" fill="#fff"/>
+    <circle cx="74" cy="54" r="6.5" fill="#12303A"/><circle cx="76.5" cy="51.5" r="2.2" fill="#fff"/>
+    <path d="M38 40q8-7 16-3M67 42q7-3 14 0" fill="none" stroke="#12303A" stroke-width="3.5" stroke-linecap="round"/>
+    <circle cx="60" cy="74" r="5" fill="#12303A"/>
+    <use href="#spark-sparkle" x="94" y="10" width="16" height="16" fill="#FFB347"/>
+    <use href="#spark-sparkle" x="8" y="22" width="11" height="11" fill="#CFC6FF"/>
+  </symbol>
+  <!-- Thinking (draft step): eyes up-left, flat mouth, thought bubbles -->
+  <symbol id="spark-thinking" viewBox="0 0 120 140">
+    <use href="#spark-base" width="120" height="140"/>
+    <circle cx="46" cy="54" r="6.5" fill="#12303A"/><circle cx="43.5" cy="51" r="2.2" fill="#fff"/>
+    <circle cx="74" cy="54" r="6.5" fill="#12303A"/><circle cx="71.5" cy="51" r="2.2" fill="#fff"/>
+    <path d="M38 42h14M67 40q7-4 14-1" fill="none" stroke="#12303A" stroke-width="3.5" stroke-linecap="round"/>
+    <path d="M51 75q9-4 18 0" fill="none" stroke="#12303A" stroke-width="3.5" stroke-linecap="round"/>
+    <circle cx="100" cy="26" r="4" fill="#CFC6FF" stroke="#12303A" stroke-width="2"/>
+    <circle cx="108" cy="12" r="6" fill="#CFC6FF" stroke="#12303A" stroke-width="2"/>
+  </symbol>
+  <!-- Talking (coach avatar): happy eyes, open mouth -->
+  <symbol id="spark-talking" viewBox="0 0 120 140">
+    <use href="#spark-base" width="120" height="140"/>
+    <circle cx="46" cy="54" r="6.5" fill="#12303A"/><circle cx="48" cy="52" r="2.2" fill="#fff"/>
+    <circle cx="74" cy="54" r="6.5" fill="#12303A"/><circle cx="76" cy="52" r="2.2" fill="#fff"/>
+    <path d="M48 67q12 18 24 0z" fill="#12303A" stroke="#12303A" stroke-width="3" stroke-linejoin="round"/>
+    <ellipse cx="60" cy="74" rx="6" ry="3.5" fill="#FF7F66"/>
+  </symbol>
+  <!-- Encouraging (Early stage): kind brows, soft smile, small heart -->
+  <symbol id="spark-encouraging" viewBox="0 0 120 140">
+    <use href="#spark-base" width="120" height="140"/>
+    <circle cx="46" cy="55" r="6.5" fill="#12303A"/><circle cx="48" cy="53" r="2.2" fill="#fff"/>
+    <circle cx="74" cy="55" r="6.5" fill="#12303A"/><circle cx="76" cy="53" r="2.2" fill="#fff"/>
+    <path d="M38 41q7-2 14 2M68 43q7-4 14-2" fill="none" stroke="#12303A" stroke-width="3.5" stroke-linecap="round"/>
+    <path d="M48 71q12 10 24 0" fill="none" stroke="#12303A" stroke-width="4" stroke-linecap="round"/>
+    <path d="M101 30c-3-4-9-2-8 3 1 4 8 8 8 8s7-4 8-8c1-5-5-7-8-3z" fill="#FF7F66" stroke="#12303A" stroke-width="2"/>
+  </symbol>
+  <!-- Proud (Developing): happy closed eyes, grin -->
+  <symbol id="spark-proud" viewBox="0 0 120 140">
+    <use href="#spark-base" width="120" height="140"/>
+    <path d="M39 56q7-9 14 0M67 56q7-9 14 0" fill="none" stroke="#12303A" stroke-width="4" stroke-linecap="round"/>
+    <path d="M45 67q15 16 30 0z" fill="#12303A" stroke="#12303A" stroke-width="3" stroke-linejoin="round"/>
+    <path d="M51 69h18" stroke="#fff" stroke-width="3" stroke-linecap="round"/>
+    <use href="#spark-sparkle" x="94" y="12" width="16" height="16" fill="#FFB347"/>
+  </symbol>
+  <!-- Cheering (Strong): raised arms, big open smile, sparkles -->
+  <symbol id="spark-cheering" viewBox="0 0 120 140">
+    <path d="M22 62L8 40M98 62l14-22" fill="none" stroke="#12303A" stroke-width="4" stroke-linecap="round"/>
+    <circle cx="8" cy="38" r="5" fill="#FFD95A" stroke="#12303A" stroke-width="3"/>
+    <circle cx="112" cy="38" r="5" fill="#FFD95A" stroke="#12303A" stroke-width="3"/>
+    <use href="#spark-base" width="120" height="140"/>
+    <path d="M39 54q7-9 14 0M67 54q7-9 14 0" fill="none" stroke="#12303A" stroke-width="4" stroke-linecap="round"/>
+    <path d="M44 64h32q0 20-16 20t-16-20z" fill="#12303A" stroke="#12303A" stroke-width="3" stroke-linejoin="round"/>
+    <ellipse cx="60" cy="78" rx="8" ry="4" fill="#FF7F66"/>
+    <use href="#spark-sparkle" x="20" y="4" width="16" height="16" fill="#FFB347"/>
+    <use href="#spark-sparkle" x="86" y="2" width="14" height="14" fill="#CFC6FF"/>
+    <use href="#spark-sparkle" x="54" y="-4" width="12" height="12" fill="#3CC8A0"/>
+  </symbol>
+
+  <symbol id="i-bulb" viewBox="0 0 24 24"><path d="M9 18h6M10 21.5h4M12 2.5a6.5 6.5 0 0 0-3.9 11.7c.6.5.9 1.2.9 2V18h6v-1.8c0-.8.3-1.5.9-2A6.5 6.5 0 0 0 12 2.5z"/></symbol>
+  <symbol id="i-pencil" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></symbol>
+  <symbol id="i-chat" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M8 9h8M8 13h5"/></symbol>
+  <symbol id="i-gauge" viewBox="0 0 24 24"><path d="M3.3 18.5a10 10 0 1 1 17.4 0"/><path d="M12 14l4.5-4.5"/><circle cx="12" cy="14" r="1.2"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></symbol>
+  <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></symbol>
+  <symbol id="i-swap" viewBox="0 0 24 24"><path d="M7 4L3 8l4 4"/><path d="M3 8h14"/><path d="M17 20l4-4-4-4"/><path d="M21 16H7"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></symbol>
+  <symbol id="i-sparkle" viewBox="0 0 24 24"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 17l.7 1.8 1.8.7-1.8.7L19 22l-.7-1.8-1.8-.7 1.8-.7z"/></symbol>
+  <symbol id="i-access" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="7" r="1.3"/><path d="M7 9.5l5 1 5-1M12 10.5V14l-2.5 4.5M12 14l2.5 4.5"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 15.5-6.2L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-15.5 6.2L3 16"/><path d="M3 21v-5h5"/></symbol>
+  <symbol id="i-send" viewBox="0 0 24 24"><path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4z"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 5v14M6 13l6 6 6-6"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M19 12H5M11 18l-6-6 6-6"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12M6 11l6 6 6-6M4 21h16"/></symbol>
+</svg>
+
+<!-- Soft background blobs (decorative, removed in High contrast) -->
+<div class="blobs" aria-hidden="true"><span class="blob b1"></span><span class="blob b2"></span><span class="blob b3"></span></div>
+<!-- Confetti layer, used only for a Strong score -->
+<div class="confetti" id="confetti" aria-hidden="true"></div>
+
+<a class="skip" href="#main">Skip to main content</a>
+
+<header class="site-header">
+  <div class="wrap header-inner">
+    <div class="brand">
+      <img class="logo" alt="ThinkFirst" width="33" height="44" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='14 8 92 124'%3E%3Cpath d='M35.3 90A42 42 0 1 1 84.7 90L76 106H44z' fill='%23FFD95A' stroke='%2312303A' stroke-width='5' stroke-linejoin='round'/%3E%3Crect x='42' y='106' width='36' height='10' rx='5' fill='%23CFC6FF' stroke='%2312303A' stroke-width='5'/%3E%3Crect x='45' y='116' width='30' height='10' rx='5' fill='%232B2194' stroke='%2312303A' stroke-width='5'/%3E%3Cpath d='M36 42a28 28 0 0 1 13-16' fill='none' stroke='%23fff' stroke-width='6' stroke-linecap='round'/%3E%3Ccircle cx='39' cy='71' r='7' fill='%23FF7F66' opacity='.55'/%3E%3Ccircle cx='81' cy='71' r='7' fill='%23FF7F66' opacity='.55'/%3E%3Ccircle cx='46' cy='54' r='7.5' fill='%2312303A'/%3E%3Ccircle cx='49' cy='51' r='2.6' fill='%23fff'/%3E%3Ccircle cx='74' cy='54' r='7.5' fill='%2312303A'/%3E%3Ccircle cx='77' cy='51' r='2.6' fill='%23fff'/%3E%3Cpath d='M47 70q13 12 26 0' fill='none' stroke='%2312303A' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E">
+      <span class="brand-text">
+        <span class="brand-name">ThinkFirst</span>
+        <span class="tagline">AI that makes you think harder, not stop thinking.</span>
+      </span>
+    </div>
+
+    <div class="a11y">
+      <button type="button" class="btn secondary small" id="a11y-btn" aria-expanded="false" aria-controls="a11y-panel">
+        <svg class="icon" aria-hidden="true"><use href="#i-access"/></svg> Accessibility
+      </button>
+      <div class="a11y-panel" id="a11y-panel" role="dialog" aria-labelledby="a11y-title" hidden>
+        <div class="a11y-head">
+          <h2 id="a11y-title">Accessibility</h2>
+          <button type="button" class="icon-btn" id="a11y-close" aria-label="Close accessibility settings">
+            <span aria-hidden="true">×</span>
+          </button>
+        </div>
+
+        <div class="a11y-group" role="group" aria-labelledby="ts-label">
+          <p class="a11y-label" id="ts-label">Text size</p>
+          <div class="seg">
+            <button type="button" data-size="100" aria-pressed="true">100%</button>
+            <button type="button" data-size="125" aria-pressed="false">125%</button>
+            <button type="button" data-size="150" aria-pressed="false">150%</button>
+          </div>
+        </div>
+
+        <button type="button" class="toggle" id="t-contrast" aria-pressed="false">
+          <span class="toggle-text"><strong>High contrast</strong><span>Black on white, no shapes, strong outlines</span></span>
+          <span class="state" aria-hidden="true">Off</span>
+        </button>
+        <button type="button" class="toggle" id="t-spacing" aria-pressed="false">
+          <span class="toggle-text"><strong>Dyslexia-friendly spacing</strong><span>Wider letter, word and line spacing</span></span>
+          <span class="state" aria-hidden="true">Off</span>
+        </button>
+        <button type="button" class="toggle" id="t-motion" aria-pressed="false">
+          <span class="toggle-text"><strong>Reduce motion</strong><span>Turn off animations</span></span>
+          <span class="state" aria-hidden="true">Off</span>
+        </button>
+
+        <div class="a11y-foot">
+          <button type="button" class="btn ghost" id="a11y-reset">Reset to defaults</button>
+          <p class="a11y-note" id="a11y-note">Saved on this device.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+  <nav aria-label="Progress">
+    <div class="progress-wrap" id="progress-wrap">
+      <!-- Spark (i-spark) shows only on the active step pill, in place of that step's icon. -->
+      <ol class="progress" id="progress">
+        <li data-step="1"><span class="step-icon"><svg class="icon i-step" aria-hidden="true"><use href="#i-bulb"/></svg><svg class="icon i-done" aria-hidden="true"><use href="#i-check"/></svg><svg class="i-spark" viewBox="0 0 120 140" aria-hidden="true" focusable="false"><use href="#spark-curious"/></svg></span><span class="step-name">1 Think</span></li>
+        <li data-step="2"><span class="step-icon"><svg class="icon i-step" aria-hidden="true"><use href="#i-pencil"/></svg><svg class="icon i-done" aria-hidden="true"><use href="#i-check"/></svg><svg class="i-spark" viewBox="0 0 120 140" aria-hidden="true" focusable="false"><use href="#spark-curious"/></svg></span><span class="step-name">2 Draft</span></li>
+        <li data-step="3"><span class="step-icon"><svg class="icon i-step" aria-hidden="true"><use href="#i-chat"/></svg><svg class="icon i-done" aria-hidden="true"><use href="#i-check"/></svg><svg class="i-spark" viewBox="0 0 120 140" aria-hidden="true" focusable="false"><use href="#spark-curious"/></svg></span><span class="step-name">3 Coach</span></li>
+        <li data-step="4"><span class="step-icon"><svg class="icon i-step" aria-hidden="true"><use href="#i-gauge"/></svg><svg class="icon i-done" aria-hidden="true"><use href="#i-check"/></svg><svg class="i-spark" viewBox="0 0 120 140" aria-hidden="true" focusable="false"><use href="#spark-curious"/></svg></span><span class="step-name"><span class="name-long">4 Stress Test</span><span class="name-short" aria-hidden="true">4 Test</span></span></li>
+      </ol>
+    </div>
+  </nav>
+
+  <main id="main" tabindex="-1">
+    <!-- Step 1a: hero + Topic and Rough Stance -->
+    <section class="view" id="view-topic" aria-labelledby="h-topic">
+      <div class="hero">
+        <div class="hero-text">
+          <h1><span>Think first.</span> <span class="h-accent">Then write.</span></h1>
+          <p class="hero-sub">Your coach asks the questions. You write the essay.</p>
+          <div class="hero-cta">
+            <button type="button" class="btn big" id="start-thinking">
+              Start thinking <svg class="icon" aria-hidden="true"><use href="#i-down"/></svg>
+            </button>
+          </div>
+          <ul class="tags">
+            <li class="tag t-mint">You write. We ask.</li>
+            <li class="tag t-lilac">Powered by Amazon Bedrock</li>
+            <li class="tag t-apricot">Made at UNIMAS</li>
+          </ul>
+        </div>
+        <svg class="hero-spark" viewBox="0 0 120 140" aria-hidden="true" focusable="false"><use href="#spark-curious"/></svg>
+      </div>
+
+      <svg class="wave" viewBox="0 0 1200 48" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+        <path d="M0 28C150 4 300 52 450 28S750 4 900 28 1110 46 1200 24V48H0z"/>
+      </svg>
+
+      <div class="form-zone">
+        <div class="card form-card" id="topic-card">
+          <div class="card-title">
+            <span class="title-icon" aria-hidden="true"><svg class="icon"><use href="#i-bulb"/></svg></span>
+            <div>
+              <p class="eyebrow">Step 1 · Think</p>
+              <h2 id="h-topic" tabindex="-1">Topic and rough stance</h2>
+            </div>
+            <button class="btn secondary small example-btn" type="button" id="btn-example">
+              <svg class="icon" aria-hidden="true"><use href="#i-sparkle"/></svg> Try an example
+            </button>
+          </div>
+          <p class="helper">Tell us what you're writing about and what you roughly believe. A messy first opinion is fine.</p>
+          <form id="topic-form" novalidate>
+            <div class="field">
+              <label for="topic">Topic</label>
+              <textarea id="topic" name="topic" class="short" rows="2" maxlength="300" required autocomplete="off" placeholder="e.g. Should universities ban AI writing tools?"></textarea>
+            </div>
+            <div class="field">
+              <label for="audience">Audience <span class="hint">(who will read it?)</span></label>
+              <textarea id="audience" name="audience" class="short" rows="2" maxlength="300" autocomplete="off" placeholder="e.g. University lecturers"></textarea>
+            </div>
+            <div class="field">
+              <label for="stance">Rough stance <span class="hint">(your current view, in a sentence or two)</span></label>
+              <textarea id="stance" name="stance" maxlength="1500" placeholder="e.g. Banning them won't work, but students still need to learn to think for themselves."></textarea>
+            </div>
+            <div class="error" id="err-topic" role="alert"></div>
+            <div class="actions">
+              <button class="btn block" type="submit" id="btn-scaffold">Build my thinking scaffold <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <!-- Step 1b: Thinking Scaffold -->
+    <section class="view card" id="view-scaffold" aria-labelledby="h-scaffold" hidden>
+      <div class="card-title">
+        <span class="title-icon" aria-hidden="true"><svg class="icon"><use href="#i-bulb"/></svg></span>
+        <div>
+          <p class="eyebrow">Step 1 · Think</p>
+          <h2 id="h-scaffold" tabindex="-1">Thinking scaffold</h2>
+        </div>
+      </div>
+      <p class="helper">Three questions to think through before you write. They are questions, not answers.</p>
+      <div class="context" id="context-chips"></div>
+      <ol class="prompts" id="prompts"></ol>
+      <div class="actions">
+        <button class="btn ghost" type="button" id="back-topic"><svg class="icon" aria-hidden="true"><use href="#i-back"/></svg> Edit topic</button>
+        <span class="spacer"></span>
+        <button class="btn" type="button" id="to-draft">I'm ready to write <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></button>
+      </div>
+    </section>
+
+    <!-- Step 2: My Draft -->
+    <section class="view card" id="view-draft" aria-labelledby="h-draft" hidden>
+      <div class="card-title">
+        <span class="title-icon" aria-hidden="true"><svg class="icon"><use href="#i-pencil"/></svg></span>
+        <div>
+          <p class="eyebrow">Step 2 · Draft</p>
+          <h2 id="h-draft" tabindex="-1">My draft</h2>
+        </div>
+        <svg class="title-spark" viewBox="0 0 120 140" aria-hidden="true" focusable="false"><use href="#spark-thinking"/></svg>
+      </div>
+      <p class="helper">Write in your own words. Rough is fine. Even a few sentences gives the coach something to work with.</p>
+      <details class="reminder">
+        <summary>Show my thinking prompts</summary>
+        <ol id="prompt-reminder"></ol>
+      </details>
+      <label for="draft">Your draft</label>
+      <textarea id="draft" class="draft" maxlength="8000" placeholder="Start with your main claim, then why you believe it..."></textarea>
+      <div class="meta"><span id="word-count">0 words</span><span>Max 8,000 characters</span></div>
+      <p class="gate-hint" id="draft-gate">The Stress Test needs at least 20 words of your own writing. You can talk to the coach any time.</p>
+      <div class="error" id="err-draft" role="alert"></div>
+      <div class="actions">
+        <button class="btn ghost" type="button" id="back-scaffold"><svg class="icon" aria-hidden="true"><use href="#i-back"/></svg> Prompts</button>
+        <span class="spacer"></span>
+        <button class="btn" type="button" id="to-coach">Talk to the coach <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></button>
+      </div>
+    </section>
+
+    <!-- Step 3: Socratic Coach -->
+    <section class="view card chat-card" id="view-coach" aria-labelledby="h-coach" hidden>
+      <div class="chat-head">
+        <div class="card-title">
+          <span class="title-icon" aria-hidden="true"><svg class="icon"><use href="#i-chat"/></svg></span>
+          <div>
+            <p class="eyebrow">Step 3 · Coach</p>
+            <h2 id="h-coach" tabindex="-1">Socratic coach</h2>
+          </div>
+        </div>
+        <span class="badge"><svg class="icon" aria-hidden="true"><use href="#i-shield"/></svg>The coach never writes your essay</span>
+      </div>
+      <ol class="messages" id="messages" role="log" aria-live="polite" aria-label="Conversation with the coach"></ol>
+      <form class="composer" id="chat-form" novalidate>
+        <div class="suggestions" id="suggestions">
+          <span class="suggest-label" id="suggest-label">Not sure where to start? Try:</span>
+          <div class="suggest-list" role="group" aria-labelledby="suggest-label">
+            <button type="button" class="chip-btn" data-say="I'm not sure why it matters">I'm not sure why it matters</button>
+            <button type="button" class="chip-btn" data-say="Can you write it for me?">Can you write it for me?</button>
+          </div>
+        </div>
+        <div class="error" id="err-coach" role="alert"></div>
+        <label for="msg" class="composer-label">Message to the coach</label>
+        <div class="composer-row">
+          <textarea id="msg" maxlength="2000" rows="1" placeholder="e.g. Is my main claim clear enough?"></textarea>
+          <button class="btn" type="submit" id="btn-send"><svg class="icon" aria-hidden="true"><use href="#i-send"/></svg> Send</button>
+        </div>
+        <div class="chat-foot">
+          <button class="btn ghost" type="button" id="back-draft"><svg class="icon" aria-hidden="true"><use href="#i-back"/></svg> Edit draft</button>
+          <span class="hint">Enter to send · Shift+Enter for a new line</span>
+          <button class="btn secondary" type="button" id="btn-stress"><svg class="icon" aria-hidden="true"><use href="#i-gauge"/></svg> Run Thinking Stress Test</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- Step 4: Thinking Stress Test -->
+    <section class="view card" id="view-stress" aria-labelledby="h-stress" hidden>
+      <div class="card-title">
+        <span class="title-icon" aria-hidden="true"><svg class="icon"><use href="#i-gauge"/></svg></span>
+        <div>
+          <p class="eyebrow">Step 4 · Stress Test</p>
+          <h2 id="h-stress" tabindex="-1">Thinking stress test</h2>
+        </div>
+      </div>
+      <p class="helper">How original and defensible is your thinking so far? Use the result to sharpen your next draft.</p>
+
+      <div id="stress-loading" hidden>
+        <div class="skeleton" aria-hidden="true"><div class="sk-ring"></div><div></div><div></div></div>
+        <p class="loading-note" role="status">Stress testing your argument...</p>
+      </div>
+
+      <div id="stress-result" hidden>
+        <div class="score-hero">
+          <div class="score-ring" id="score-ring" role="img" aria-label="Score">
+            <span class="ring-inner" aria-hidden="true">
+              <span class="value"><span id="score-value">-</span><small>/10</small></span>
+            </span>
+          </div>
+          <svg class="result-spark" viewBox="0 0 120 140" aria-hidden="true" focusable="false"><use id="result-spark-use" href="#spark-encouraging"/></svg>
+          <div class="score-side">
+            <p class="score-caption">Original thinking score</p>
+            <p class="verdict" id="ring-level"></p>
+            <div class="score-reason rich" id="score-reason"></div>
+            <div class="history" id="score-history" aria-live="polite">
+              <p class="history-line" id="history-line"></p>
+              <button type="button" class="link-btn" id="clear-history" hidden>Clear my history</button>
+            </div>
+          </div>
+        </div>
+        <div class="result-grid">
+          <div class="result-card counter">
+            <h3><svg class="icon" aria-hidden="true"><use href="#i-swap"/></svg>Steelman counterargument</h3>
+            <div class="rich" id="steelman"></div>
+          </div>
+          <div class="result-card defense">
+            <h3><svg class="icon" aria-hidden="true"><use href="#i-shield"/></svg>Your defense question</h3>
+            <div class="rich" id="defense"></div>
+          </div>
+        </div>
+        <!-- Saves to the student's own device: date, topic, score + verdict, steelman, defense question,
+             the tested draft and the coach conversation (if used). Nothing extra is sent to the server. -->
+        <div class="summary-row" role="group" aria-labelledby="save-label">
+          <span class="save-label" id="save-label">Save my session summary</span>
+          <div class="save-buttons">
+            <button class="btn secondary small" type="button" id="save-txt">
+              <svg class="icon" aria-hidden="true"><use href="#i-download"/></svg> Text (.txt)
+            </button>
+            <button class="btn secondary small" type="button" id="save-doc">
+              <svg class="icon" aria-hidden="true"><use href="#i-download"/></svg> Word (.doc)
+            </button>
+            <button class="btn secondary small" type="button" id="save-pdf">
+              <svg class="icon" aria-hidden="true"><use href="#i-download"/></svg> PDF
+            </button>
+          </div>
+          <span class="save-status" id="save-status" role="status" aria-live="polite"></span>
+        </div>
+      </div>
+
+      <div class="result-card" id="stress-raw" hidden><div class="rich" id="stress-raw-text"></div></div>
+      <div class="error" id="err-stress" role="alert"></div>
+
+      <div class="actions">
+        <button class="btn ghost" type="button" id="back-coach"><svg class="icon" aria-hidden="true"><use href="#i-back"/></svg> Back to coach</button>
+        <span class="spacer"></span>
+        <button class="btn secondary" type="button" id="revise"><svg class="icon" aria-hidden="true"><use href="#i-pencil"/></svg> Revise my draft</button>
+        <button class="btn secondary" type="button" id="rerun"><svg class="icon" aria-hidden="true"><use href="#i-gauge"/></svg> Run again</button>
+        <button class="btn" type="button" id="new-session"><svg class="icon" aria-hidden="true"><use href="#i-refresh"/></svg> Start a new session</button>
+      </div>
+    </section>
+  </main>
+</div>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <details class="how">
+      <summary>How ThinkFirst works</summary>
+      <ul>
+        <li>The coach asks questions and never writes your essay.</li>
+        <li>Built on Amazon Bedrock.</li>
+        <li>Your score history is saved only in your own browser.</li>
+      </ul>
+    </details>
+    <p class="privacy-note">Please don't enter personal or sensitive information.</p>
+    <p class="footer-line">
+      <span>ThinkFirst | Built by She++ at UNIMAS | Smart Education | AWS CendekiAwan 2026</span>
+      <a class="feedback-link" id="feedback-link" href="https://form.jotform.com/263410567935058" target="_blank" rel="noopener noreferrer">Give feedback<span class="visually-hidden"> (opens in a new tab)</span></a>
+    </p>
+  </div>
+</footer>
+
+<!-- Print-only copy of the session summary (used for "Save as PDF"). Hidden on screen. -->
+<section class="print-summary" id="print-summary" aria-hidden="true"></section>
+
+<script src="app.js"></script>
+</body>
+</html>

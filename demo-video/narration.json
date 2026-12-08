@@ -1,0 +1,16 @@
+[
+  { "id": "c1", "cap": "Students are letting AI write their essays. The essay gets done, but the thinking gets skipped.", "say": "Students are letting AI write their essays. The essay gets done, but the thinking gets skipped." },
+  { "id": "c2", "cap": "ThinkFirst is a Socratic writing coach on Amazon Bedrock. It asks the questions. Students write every word.", "say": "ThinkFirst is a Socratic writing coach on Amazon Bedrock. It asks the questions. Students write every word." },
+  { "id": "e1", "cap": "This is the live app. Step 1: Think.", "say": "This is the live app. Step one: Think." },
+  { "id": "e2", "cap": "A student enters a topic, an audience and a rough stance.", "say": "A student enters a topic, an audience and a rough stance." },
+  { "id": "e3", "cap": "Claude Haiku 4.5 on Amazon Bedrock creates three thinking prompts: core claim, counterargument and evidence.", "say": "Claude Haiku four point five on Amazon Bedrock creates three thinking prompts: core claim, counterargument and evidence." },
+  { "id": "e4", "cap": "Step 2: the student drafts in their own words. The Stress Test unlocks at 20 words.", "say": "Step two: the student drafts in their own words. The Stress Test unlocks at twenty words." },
+  { "id": "e5", "cap": "Step 3: the Socratic coach.", "say": "Step three: the Socratic coach." },
+  { "id": "e6", "cap": "It names one strength, one logical gap, and asks one guiding question. It never writes the essay.", "say": "It names one strength, one logical gap, and asks one guiding question. It never writes the essay." },
+  { "id": "e7", "cap": "Even when asked to write it, it doesn't. It turns the request back into a thinking question.", "say": "Even when asked to write it, it doesn't. It turns the request back into a thinking question." },
+  { "id": "e8", "cap": "Step 4: the Thinking Stress Test scores only the student's own writing, gives the strongest counterargument and one defense question.", "say": "Step four: the Thinking Stress Test scores only the student's own writing, gives the strongest counterargument, and one defense question." },
+  { "id": "e9", "cap": "Students can save their session summary as text, Word or PDF.", "say": "Students can save their session summary as text, Word, or PDF." },
+  { "id": "c3", "cap": "Built on AWS in the Malaysia region: CloudFront and S3, API Gateway and Lambda, with Amazon Bedrock at the core. No student text is logged.", "say": "Built on AWS in the Malaysia region: CloudFront and S3, API Gateway and Lambda, with Amazon Bedrock at the core. No student text is logged." },
+  { "id": "c4", "cap": "In our live test, a weak, circular argument scored 1 out of 10, and a reasoned draft scored 6. ThinkFirst shows students exactly where their thinking is weak.", "say": "In our live test, a weak, circular argument scored one out of ten, and a reasoned draft scored six. ThinkFirst shows students exactly where their thinking is weak." },
+  { "id": "c5", "cap": "ThinkFirst: the AI that won't write your essay. Team She++, UNIMAS.", "say": "ThinkFirst: the AI that won't write your essay. Team She plus plus, UNIMAS." }
+]

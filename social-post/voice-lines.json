@@ -1,0 +1,12 @@
+[
+  { "id": "01_hook",    "seg": "hook",    "say": "We built an AI that refuses to write your essay. Here's how it grew from a PartyRock prototype into a real app." },
+  { "id": "02_think",   "seg": "think",   "say": "Step one: Think. PartyRock proved the idea. Now, Claude on Amazon Bedrock turns your topic into three thinking prompts." },
+  { "id": "03_draft",   "seg": "draft",   "say": "Step two: Draft. Students write every word themselves." },
+  { "id": "04_coach",   "seg": "coach",   "say": "Step three: the Socratic coach. It names one gap, and asks one question." },
+  { "id": "05_stress",  "seg": "stress",  "say": "Step four: the Stress Test. It scores the student's own thinking, and pushes back with the strongest counterargument." },
+  { "id": "06_clip",    "seg": "clip",    "say": "So what happens when a student asks it to just write the essay? It answers with a question instead." },
+  { "id": "07_impact",  "seg": "impact",  "say": "In our live test, a weak, circular argument scored one out of ten. A reasoned draft scored six." },
+  { "id": "08_upgrade", "seg": "upgrade", "say": "Under the hood: Amazon Bedrock at the core, serverless in the Malaysia region, and no access keys anywhere." },
+  { "id": "09_learn",   "seg": "learn",   "say": "Our biggest lesson? A prototype proves the idea. A real app proves you can ship it." },
+  { "id": "10_end",     "seg": "end",     "say": "ThinkFirst. The AI that won't write your essay. Built by Team She plus plus, at UNIMAS." }
+]

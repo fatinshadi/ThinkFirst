@@ -1,0 +1,1 @@
+Claude Haiku four point five on Amazon Bedrock creates three thinking prompts: core claim, counterargument and evidence.

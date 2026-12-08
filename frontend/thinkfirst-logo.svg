@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="512" height="512" role="img" aria-labelledby="title">
+  <title id="title">ThinkFirst logo</title>
+  <rect x="2" y="2" width="60" height="60" rx="18" fill="#2B2194"/>
+  <path d="M32 12a13 13 0 0 0-7.8 23.4c1.1.9 1.8 2.2 1.8 3.6V42h12v-3c0-1.4.7-2.7 1.8-3.6A13 13 0 0 0 32 12z" fill="#FFC93C"/>
+  <rect x="26" y="45" width="12" height="5" rx="2.5" fill="#FF8FBF"/>
+  <path d="M49 10l1.6 4.2 4.2 1.6-4.2 1.6L49 21.6l-1.6-4.2-4.2-1.6 4.2-1.6z" fill="#FFFDF7"/>
+</svg>

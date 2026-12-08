@@ -1,0 +1,14 @@
+Paste everything below the line into ElevenLabs in ONE go (voice: Maya). Download as MP3 and save it as:
+  social-post\voice\full.mp3
+The <break> tags add a 1-second pause between lines, so the video can cut it into its 10 shots automatically.
+------------------------------------------------------------
+We built an AI that refuses to write your essay. Here's how it grew from a PartyRock prototype into a real app. <break time="1.0s" />
+Step one: Think. PartyRock proved the idea. Now, Claude on Amazon Bedrock turns your topic into three thinking prompts. <break time="1.0s" />
+Step two: Draft. Students write every word themselves. <break time="1.0s" />
+Step three: the Socratic coach. It names one gap, and asks one question. <break time="1.0s" />
+Step four: the Stress Test. It scores the student's own thinking, and pushes back with the strongest counterargument. <break time="1.0s" />
+So what happens when a student asks it to just write the essay? It answers with a question instead. <break time="1.0s" />
+In our live test, a weak, circular argument scored one out of ten. A reasoned draft scored six. <break time="1.0s" />
+Under the hood: Amazon Bedrock at the core, serverless in the Malaysia region, and no access keys anywhere. <break time="1.0s" />
+Our biggest lesson? A prototype proves the idea. A real app proves you can ship it. <break time="1.0s" />
+ThinkFirst. The AI that won't write your essay. Built by Team She plus plus, at UNIMAS.

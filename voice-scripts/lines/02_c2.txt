@@ -1,0 +1,1 @@
+ThinkFirst is a Socratic writing coach on Amazon Bedrock. It asks the questions. Students write every word.

@@ -1,0 +1,38 @@
+# Local debug / deploy logs (may contain account IDs, emails, ARNs)
+.*.txt
+*.tmp
+*.log
+.build.lock
+
+# Build output and local backups
+build/
+backups/
+
+# Dependencies and downloaded tools
+node_modules/
+.npm-cache/
+demo-video/tools/
+
+# Generated media (large; share via Drive instead)
+*.mp4
+*.mp3
+*.wav
+*.m4a
+*.jpg
+demo-video/out/
+demo-video-v2/work/
+demo-video-v2/final/
+demo-video-v2/preview/
+social-post/work/
+social-post/final/
+social-post/partyrock/
+social-post/voice/
+voice-scripts/audio/
+voice-scripts/final/
+
+# Office temp files
+~$*
+
+# Tool logs
+*-log.txt
+mix-log.txt

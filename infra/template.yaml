@@ -1,0 +1,258 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: >
+  ThinkFirst - anti-ghostwriter critical thinking studio.
+  S3 + CloudFront (frontend), API Gateway HTTP API + Lambda (backend), Bedrock (global inference profiles).
+
+Parameters:
+  Phase:
+    Type: String
+    AllowedValues: [role, full]
+    Default: full
+    Description: "role = only the Lambda execution role (permission test); full = whole app"
+  AllowedOrigin:
+    Type: String
+    Default: ""
+    Description: "CloudFront origin (https://xxxx.cloudfront.net) for CORS; empty on first full deploy"
+  PrimaryModelId:
+    Type: String
+    Default: global.anthropic.claude-haiku-4-5-20251001-v1:0
+  PrimaryFoundationModel:
+    Type: String
+    Default: anthropic.claude-haiku-4-5-20251001-v1:0
+  FallbackModelId:
+    Type: String
+    Default: global.amazon.nova-2-lite-v1:0
+  FallbackFoundationModel:
+    Type: String
+    Default: amazon.nova-2-lite-v1:0
+
+Conditions:
+  IsFull: !Equals [!Ref Phase, full]
+  HasOrigin: !And [!Condition IsFull, !Not [!Equals [!Ref AllowedOrigin, ""]]]
+
+Resources:
+  # ---------- Lambda execution role (least privilege) ----------
+  LambdaRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: thinkfirst-lambda-role
+      Description: ThinkFirst API Lambda - invoke two Bedrock models and write its own logs
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal: { Service: lambda.amazonaws.com }
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: bedrock-invoke
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Sid: InferenceProfiles
+                Effect: Allow
+                Action: bedrock:InvokeModel
+                Resource:
+                  - !Sub arn:aws:bedrock:${AWS::Region}:${AWS::AccountId}:inference-profile/${PrimaryModelId}
+                  - !Sub arn:aws:bedrock:${AWS::Region}:${AWS::AccountId}:inference-profile/${FallbackModelId}
+              - Sid: FoundationModelsBehindGlobalProfiles
+                Effect: Allow
+                Action: bedrock:InvokeModel
+                Resource:
+                  - !Sub arn:aws:bedrock:*::foundation-model/${PrimaryFoundationModel}
+                  - !Sub arn:aws:bedrock:::foundation-model/${PrimaryFoundationModel}
+                  - !Sub arn:aws:bedrock:*::foundation-model/${FallbackFoundationModel}
+                  - !Sub arn:aws:bedrock:::foundation-model/${FallbackFoundationModel}
+        - PolicyName: own-logs
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action: [logs:CreateLogStream, logs:PutLogEvents]
+                Resource: !Sub arn:aws:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/lambda/thinkfirst-api:*
+
+  # ---------- Backend ----------
+  ApiLogGroup:
+    Type: AWS::Logs::LogGroup
+    Condition: IsFull
+    Properties:
+      LogGroupName: /aws/lambda/thinkfirst-api
+      RetentionInDays: 14
+
+  ApiFunction:
+    Type: AWS::Lambda::Function
+    Condition: IsFull
+    DependsOn: ApiLogGroup
+    Properties:
+      FunctionName: thinkfirst-api
+      Runtime: nodejs22.x
+      Handler: index.handler
+      Role: !GetAtt LambdaRole.Arn
+      MemorySize: 256
+      Timeout: 29
+      Environment:
+        Variables:
+          PRIMARY_MODEL_ID: !Ref PrimaryModelId
+          FALLBACK_MODEL_ID: !Ref FallbackModelId
+          ALLOWED_ORIGIN: !Ref AllowedOrigin
+      # Placeholder; the deploy script uploads backend/index.mjs right after the stack is created.
+      Code:
+        ZipFile: |
+          exports.handler = async () => ({ statusCode: 503, body: JSON.stringify({ error: "Deploying, try again shortly." }) });
+
+  HttpApi:
+    Type: AWS::ApiGatewayV2::Api
+    Condition: IsFull
+    Properties:
+      Name: thinkfirst-api
+      ProtocolType: HTTP
+      CorsConfiguration: !If
+        - HasOrigin
+        - AllowOrigins: [!Ref AllowedOrigin]
+          AllowMethods: [POST, OPTIONS]
+          AllowHeaders: [content-type]
+          MaxAge: 3600
+        - !Ref AWS::NoValue
+
+  ApiIntegration:
+    Type: AWS::ApiGatewayV2::Integration
+    Condition: IsFull
+    Properties:
+      ApiId: !Ref HttpApi
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !GetAtt ApiFunction.Arn
+      PayloadFormatVersion: "2.0"
+      TimeoutInMillis: 29000
+
+  ApiRoute:
+    Type: AWS::ApiGatewayV2::Route
+    Condition: IsFull
+    Properties:
+      ApiId: !Ref HttpApi
+      RouteKey: POST /api
+      Target: !Sub integrations/${ApiIntegration}
+
+  ApiStage:
+    Type: AWS::ApiGatewayV2::Stage
+    Condition: IsFull
+    Properties:
+      ApiId: !Ref HttpApi
+      StageName: $default
+      AutoDeploy: true
+      # Throttling sized for a class of ~30: even if every student clicks at once (30 requests)
+      # the burst of 50 absorbs it, and 30 people can't sustain 20 requests/second (each AI call
+      # takes several seconds). Anything above this gets HTTP 429, which the frontend shows as a
+      # friendly "Lots of students are using ThinkFirst right now" message.
+      DefaultRouteSettings:
+        ThrottlingBurstLimit: 50
+        ThrottlingRateLimit: 20
+
+  ApiInvokePermission:
+    Type: AWS::Lambda::Permission
+    Condition: IsFull
+    Properties:
+      FunctionName: !Ref ApiFunction
+      Action: lambda:InvokeFunction
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${HttpApi}/*/POST/api
+
+  # ---------- Frontend ----------
+  SiteBucket:
+    Type: AWS::S3::Bucket
+    Condition: IsFull
+    Properties:
+      BucketName: !Sub thinkfirst-site-${AWS::AccountId}-${AWS::Region}
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      OwnershipControls:
+        Rules: [{ ObjectOwnership: BucketOwnerEnforced }]
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault: { SSEAlgorithm: AES256 }
+
+  SiteOac:
+    Type: AWS::CloudFront::OriginAccessControl
+    Condition: IsFull
+    Properties:
+      OriginAccessControlConfig:
+        Name: !Sub thinkfirst-oac-${AWS::Region}
+        OriginAccessControlOriginType: s3
+        SigningBehavior: always
+        SigningProtocol: sigv4
+
+  Distribution:
+    Type: AWS::CloudFront::Distribution
+    Condition: IsFull
+    Properties:
+      DistributionConfig:
+        Comment: ThinkFirst
+        Enabled: true
+        HttpVersion: http2and3
+        PriceClass: PriceClass_200
+        DefaultRootObject: index.html
+        Origins:
+          - Id: site
+            DomainName: !GetAtt SiteBucket.RegionalDomainName
+            OriginAccessControlId: !GetAtt SiteOac.Id
+            S3OriginConfig: { OriginAccessIdentity: "" }
+          - Id: api
+            DomainName: !Sub ${HttpApi}.execute-api.${AWS::Region}.amazonaws.com
+            CustomOriginConfig:
+              OriginProtocolPolicy: https-only
+              OriginSSLProtocols: [TLSv1.2]
+        DefaultCacheBehavior:
+          TargetOriginId: site
+          ViewerProtocolPolicy: redirect-to-https
+          Compress: true
+          CachePolicyId: 658327ea-f89d-4fab-a63d-7e88639e58f6           # Managed-CachingOptimized
+          ResponseHeadersPolicyId: 67f7725c-6f97-4210-82d7-5512b31e9d03 # Managed-SecurityHeadersPolicy
+        CacheBehaviors:
+          - PathPattern: /api
+            TargetOriginId: api
+            ViewerProtocolPolicy: https-only
+            AllowedMethods: [GET, HEAD, OPTIONS, PUT, PATCH, POST, DELETE]
+            CachedMethods: [GET, HEAD]
+            CachePolicyId: 4135ea2d-6df8-44a3-9df3-4b5a84be39ad         # Managed-CachingDisabled
+            OriginRequestPolicyId: b689b0a8-53d0-40ab-baf2-68738e2966ac # Managed-AllViewerExceptHostHeader
+
+  SiteBucketPolicy:
+    Type: AWS::S3::BucketPolicy
+    Condition: IsFull
+    Properties:
+      Bucket: !Ref SiteBucket
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: CloudFrontReadOnly
+            Effect: Allow
+            Principal: { Service: cloudfront.amazonaws.com }
+            Action: s3:GetObject
+            Resource: !Sub ${SiteBucket.Arn}/*
+            Condition:
+              StringEquals:
+                AWS:SourceArn: !Sub arn:aws:cloudfront::${AWS::AccountId}:distribution/${Distribution}
+          - Sid: HttpsOnly
+            Effect: Deny
+            Principal: "*"
+            Action: s3:*
+            Resource: [!GetAtt SiteBucket.Arn, !Sub "${SiteBucket.Arn}/*"]
+            Condition:
+              Bool: { aws:SecureTransport: "false" }
+
+Outputs:
+  LambdaRoleArn:
+    Value: !GetAtt LambdaRole.Arn
+  SiteBucketName:
+    Condition: IsFull
+    Value: !Ref SiteBucket
+  DistributionId:
+    Condition: IsFull
+    Value: !Ref Distribution
+  SiteUrl:
+    Condition: IsFull
+    Value: !Sub https://${Distribution.DomainName}
+  ApiEndpoint:
+    Condition: IsFull
+    Value: !GetAtt HttpApi.ApiEndpoint

@@ -1,0 +1,22 @@
+{
+  "url": "https://d1dpg39tlb7ks8.cloudfront.net/",
+  "at": "2026-12-08T10:03:32.192Z",
+  "coachError": "",
+  "demo": {
+    "score": "6",
+    "verdict": "Developing",
+    "reason": "The draft presents a clear claim favoring teaching over banning AI tools, supported by a practical suggestion, but it lacks detailed reasoning on why teaching critical thinking is more effective long-term and ignores potential objections about academic integrity.",
+    "steelman": "Banning AI tools could maintain academic standards by ensuring assignments reflect students' genuine understanding and effort. Without restrictions, instructors might struggle to assess true student capability.",
+    "defense": "How would you respond to the concern that teaching critical thinking alone does not guarantee academic integrity, since students could still submit AI-generated work without proper detection?",
+    "error": ""
+  },
+  "weak": {
+    "score": "1",
+    "verdict": "Early stage",
+    "reason": "The central claim is unclear and circular, with no real reasoning or evidence provided; it repeats the assertion without justification.",
+    "steelman": "If bans are ineffective because students will use these tools anyway, then focusing enforcement efforts on penalties rather than education wastes resources and ignores the real need for skill development.",
+    "defense": "How does your argument address the evidence that students already use AI writing tools regardless of bans, and why do you think teaching critical thinking would not be a more effective solution?",
+    "error": ""
+  },
+  "weakWords": 30
+}
