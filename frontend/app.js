@@ -156,7 +156,7 @@ const EXAMPLE = {
 const PROMPT_LABELS = ["Core Claim Check", "Counterargument and Blind Spot", "Evidence and Logic Check"];
 const PROMPT_ICONS = ["i-target", "i-swap", "i-search"];
 const VIEW_STEP = { topic: 1, scaffold: 1, draft: 2, coach: 3, stress: 4 };
-const state = { scaffold: "", prompts: [], history: [], stressing: false, scaffolding: false };
+const state = { scaffold: "", prompts: [], history: [], attempts: [], stressing: false, scaffolding: false, defending: false, weaking: false };
 
 // ---------- helpers ----------
 // ---------- Safe light-markdown rendering (DOM nodes + textContent only; never innerHTML on model text) ----------
@@ -204,6 +204,27 @@ function renderRich(el, text, opts = {}) {
 const MIN_DRAFT_WORDS = 20;
 const DRAFT_TOO_SHORT = "Write a few sentences in your own words first. The stress test needs your thinking to test.";
 const countWords = (s) => String(s || "").trim().split(/\s+/).filter(Boolean).length;
+
+// Filler guard (the backend runs the same check; this copy only gives faster feedback).
+// FILLER-CHECK START (keep identical to backend/index.mjs; scripts/test-filler.mjs compares the two copies)
+function looksLikeFiller(s) {
+  const w = String(s || "").toLowerCase().match(/[\p{L}\p{N}'’]+/gu) || [];
+  if (new Set(w).size < 10) return true;
+  const counts = new Map();
+  for (const x of w) counts.set(x, (counts.get(x) || 0) + 1);
+  if (Math.max(...counts.values()) / w.length > 0.35) return true;
+  if (w.length >= 12) {
+    const tri = new Set();
+    for (let i = 0; i + 2 < w.length; i++) tri.add(w[i] + " " + w[i + 1] + " " + w[i + 2]);
+    if (tri.size / (w.length - 2) < 0.6) return true;
+  }
+  return false;
+}
+// FILLER-CHECK END
+const DRAFT_FILLER =
+  "Your draft repeats the same words. Write a few different sentences in your own words so the stress test has your thinking to test.";
+const MIN_ANSWER_WORDS = 8;
+const ANSWER_TOO_SHORT = "Write at least a sentence in your own words so the coach has your reasoning to check.";
 const ctx = () => ({ topic: $("topic").value, audience: $("audience").value, stance: $("stance").value });
 
 // Only these fixed, friendly messages ever reach the UI. Server text, stack traces and IDs are never shown.
@@ -248,6 +269,8 @@ async function api(body) {
   if (r.status === 429 || /throttl|too many|rate.?limit|slow down/i.test(serverText)) throw friendlyError(MSG.rate);
   // The only server message ever shown is this exact, known guard text; anything else uses our own wording.
   if (r.status === 400 && serverText === DRAFT_TOO_SHORT) throw friendlyError(DRAFT_TOO_SHORT);
+  if (r.status === 400 && serverText === DRAFT_FILLER) throw friendlyError(DRAFT_FILLER);
+  if (r.status === 400 && serverText === ANSWER_TOO_SHORT) throw friendlyError(ANSWER_TOO_SHORT);
   if (r.status === 400 || r.status === 413) throw friendlyError(MSG.bad);
   if (!r.ok) throw friendlyError(MSG.unavailable);
   if (typeof data.text !== "string" || !data.text.trim()) throw friendlyError(MSG.empty);
@@ -478,9 +501,13 @@ function updateWordCount() {
   $("word-count").textContent = words + (words === 1 ? " word" : " words");
   // Live hint under the count. The coach step stays available with any draft, even an empty one.
   const gate = $("draft-gate");
-  const ready = words >= MIN_DRAFT_WORDS;
+  const enough = words >= MIN_DRAFT_WORDS;
+  const filler = enough && looksLikeFiller($("draft").value);
+  const ready = enough && !filler;
   gate.classList.toggle("ready", ready);
-  gate.textContent = ready
+  gate.textContent = filler
+    ? "Your draft repeats the same words. Add a few different sentences in your own words."
+    : ready
     ? "✓ Ready for the Stress Test. You've written " + words + " words."
     : "The Stress Test needs at least " + MIN_DRAFT_WORDS + " words of your own writing (" +
       (MIN_DRAFT_WORDS - words) + " to go). You can talk to the coach any time.";
@@ -669,10 +696,13 @@ function renderStress(text, draftWords) {
   };
   if (draftWords >= MIN_DRAFT_WORDS) {
     recordScore(r.score);
+    recordAttempt(r.score, snap.draft);
   } else {
     $("history-line").textContent = "";
     $("clear-history").hidden = true;
+    $("progress-strip").hidden = true;
   }
+  resetFollowUps(); // a new test means a new defense question and a possibly changed draft
   ring.style.setProperty("--score", "0");
   $("stress-result").hidden = false;
   if (reduceMotion()) {
@@ -753,6 +783,78 @@ function renderHistory(last, now, saved) {
   }
 }
 
+// ---------- Score progress: Before -> After across this session's attempts ----------
+// Kept in memory only (cleared by "Start a new session"). Running the test again on an unchanged draft
+// updates the latest attempt instead of adding a new one, so re-rolling the score can't fake progress.
+const MAX_ATTEMPTS = 10;
+const bandOf = (n) => (n <= 4 ? "low" : n <= 7 ? "mid" : "high");
+const points = (n) => n + (n === 1 ? " point" : " points");
+
+function recordAttempt(score, draft) {
+  const list = state.attempts;
+  const last = list[list.length - 1];
+  const sameDraft = !!last && last.draft === draft;
+  if (sameDraft) last.score = score;
+  else list.push({ score, draft });
+  if (list.length > MAX_ATTEMPTS) list.splice(1, list.length - MAX_ATTEMPTS); // always keep the first try
+  renderProgress(sameDraft);
+}
+
+function renderProgress(sameDraft) {
+  const list = state.attempts;
+  const row = $("ps-row");
+  row.textContent = "";
+  list.forEach((a, i) => {
+    if (i) {
+      const arrow = document.createElement("span");
+      arrow.className = "ps-arrow";
+      arrow.setAttribute("aria-hidden", "true");
+      arrow.textContent = "→";
+      row.append(arrow);
+    }
+    const item = document.createElement("div");
+    item.className = "ps-item";
+    const label = document.createElement("span");
+    label.className = "ps-label";
+    label.textContent = list.length === 1 ? "First try" : i === 0 ? "Before" : i === list.length - 1 ? "After" : "Try " + (i + 1);
+    const num = document.createElement("span");
+    num.className = "ps-num " + bandOf(a.score);
+    num.append(document.createTextNode(String(a.score)));
+    const small = document.createElement("small");
+    small.textContent = "/10";
+    num.append(small);
+    item.append(label, num);
+    row.append(item);
+  });
+
+  const trend = $("ps-trend");
+  const text = $("ps-text");
+  const diff = list[list.length - 1].score - list[0].score;
+  if (list.length === 1) {
+    trend.hidden = true;
+    text.textContent = sameDraft
+      ? "Same draft as your last test, so it counts as the same try. Revise your draft, then test again to see your Before → After."
+      : "Revise your draft, then run the Stress Test again to see your Before → After.";
+  } else {
+    const t = diff > 0 ? ["up", "Improved", "▲"] : diff < 0 ? ["down", "Lower", "▼"] : ["same", "Same", "="];
+    trend.hidden = false;
+    trend.className = "trend " + t[0];
+    trend.textContent = "";
+    const sym = document.createElement("span");
+    sym.setAttribute("aria-hidden", "true");
+    sym.textContent = t[2];
+    trend.append(sym, document.createTextNode(t[1]));
+    text.textContent = sameDraft
+      ? "Same draft as your last test, so this counts as the same try. Revise it to see real progress."
+      : diff > 0
+      ? "Up " + points(diff) + " since your first try."
+      : diff < 0
+      ? "Down " + points(-diff) + " since your first try. Read the steelman counterargument, then try again."
+      : "Same score as your first try. Try answering the defense question in your revision.";
+  }
+  $("progress-strip").hidden = false;
+}
+
 $("clear-history").addEventListener("click", () => {
   if (!window.confirm("Clear your saved Stress Test scores on this device?")) return;
   let ok = true;
@@ -763,6 +865,216 @@ $("clear-history").addEventListener("click", () => {
   $("clear-history").hidden = true;
   $("h-stress").focus({ preventScroll: true });
 });
+
+// ---------- Follow-ups after a Stress Test ----------
+// 1) Answer the defense question: the coach judges the student's reasoning and asks a follow-up question.
+// 2) Weak spots: sentences in the tested draft that claim something without support, each with a question.
+// Both only ask questions. Neither writes or rewrites anything for the student.
+function announce(msg) {
+  const s = $("fu-status");
+  s.textContent = "";
+  setTimeout(() => { s.textContent = msg; }, 50); // re-set after a tick so screen readers announce it
+}
+
+function updateAnswerState() {
+  const n = countWords($("defend-answer").value);
+  $("defend-count").textContent = n + (n === 1 ? " word" : " words") + (n < MIN_ANSWER_WORDS ? " (at least " + MIN_ANSWER_WORDS + " needed)" : "");
+  $("btn-defend").disabled = n < MIN_ANSWER_WORDS || state.defending;
+}
+
+function resetFollowUps() {
+  $("defend-answer").value = "";
+  $("defend-feedback").textContent = "";
+  $("defend-feedback").hidden = true;
+  $("weak-result").hidden = true;
+  $("weak-note").textContent = "";
+  $("weak-draft").textContent = "";
+  $("weak-list").textContent = "";
+  setError("err-defend");
+  setError("err-weak");
+  $("fu-status").textContent = "";
+  updateAnswerState();
+}
+
+function parseDefense(text) {
+  const t = prepText(text);
+  const v = t.match(/Verdict\s*:?\s*(Not yet convincing|Partly convincing|Convincing)\s*[-–—:.,]*\s*([^\n]*)/i);
+  const s = t.match(/Strength\s*:?\s*([^\n]+)/i);
+  const q = t.match(/Next question\s*:?\s*([\s\S]*)$/i);
+  if (!v || !q) return null;
+  return { level: v[1].toLowerCase(), why: tidy(v[2]), strength: s ? tidy(s[1]) : "", next: tidy(q[1].replace(/\s*\n+\s*/g, " ")) };
+}
+
+function renderDefense(text) {
+  const box = $("defend-feedback");
+  box.textContent = "";
+  const r = parseDefense(text);
+  if (!r) {
+    const raw = document.createElement("div");
+    raw.className = "rich";
+    renderRich(raw, text); // could not parse: show the coach's words as they are
+    box.append(raw);
+    announce("Feedback ready.");
+  } else {
+    const band = r.level === "convincing" ? "high" : r.level.startsWith("partly") ? "mid" : "low";
+    const label = band === "high" ? "Convincing" : band === "mid" ? "Partly convincing" : "Not yet convincing";
+    const pill = document.createElement("span");
+    pill.className = "fu-pill " + band;
+    pill.textContent = label;
+    box.append(pill);
+    const add = (lead, body) => {
+      if (!body) return;
+      const p = document.createElement("p");
+      if (lead) {
+        const b = document.createElement("strong");
+        b.textContent = lead + " ";
+        p.append(b);
+      }
+      appendInline(p, body);
+      box.append(p);
+    };
+    add("", r.why);
+    if (r.strength && !/^not yet\.?$/i.test(r.strength)) add("What works:", r.strength);
+    add("Think about this next:", r.next);
+    announce("Feedback ready: " + label + ".");
+  }
+  box.hidden = false;
+}
+
+async function checkAnswer() {
+  const answer = $("defend-answer").value;
+  const mine = state.lastResult;
+  if (state.defending || !mine || countWords(answer) < MIN_ANSWER_WORDS) return;
+  setError("err-defend");
+  state.defending = true;
+  updateAnswerState();
+  const btn = $("btn-defend");
+  busy(btn, true, "Checking...");
+  try {
+    const text = await api({ action: "defend", ...ctx(), draft: mine.draft, question: mine.defense, answer });
+    if (state.lastResult === mine) renderDefense(text); // ignore a reply that arrives after a new test or session
+  } catch (err) {
+    if (state.lastResult === mine) showError("err-defend", toMessage(err), checkAnswer);
+  }
+  busy(btn, false);
+  state.defending = false;
+  updateAnswerState();
+}
+
+// Lower-case letters and digits only, with runs of anything else collapsed to one space.
+// map[i] is the index in the original text of normalised character i.
+function normMap(s) {
+  let out = "";
+  const map = [];
+  let gap = true;
+  for (let i = 0; i < s.length; i++) {
+    if (/[\p{L}\p{N}]/u.test(s[i])) {
+      for (const c of s[i].toLowerCase()) { out += c; map.push(i); }
+      gap = false;
+    } else if (!gap) {
+      out += " ";
+      map.push(i);
+      gap = true;
+    }
+  }
+  return { out, map };
+}
+
+function parseWeak(text) {
+  const items = [];
+  let cur = null;
+  for (const line of String(text || "").replace(/\r/g, "").split("\n")) {
+    const s = line.match(/^\W*Sentence\s*\d*\s*:\s*(.+)$/i);
+    const q = line.match(/^\W*Question\s*\d*\s*:\s*(.+)$/i);
+    if (s) { cur = { sentence: s[1], question: "" }; items.push(cur); }
+    else if (q && cur && !cur.question) cur.question = q[1];
+  }
+  return items.filter((it) => it.question.trim());
+}
+
+function renderWeak(text, draft) {
+  const items = parseWeak(text);
+  const { out, map } = normMap(draft);
+  const spots = [];
+  for (const it of items) {
+    const needle = normMap(it.sentence).out.trim();
+    const at = needle.length >= 12 ? out.indexOf(needle) : -1;
+    if (at < 0) continue;
+    const after = out[at + needle.length];
+    if ((at > 0 && out[at - 1] !== " ") || (after !== undefined && after !== " ")) continue; // whole words only
+    const start = map[at];
+    let end = map[at + needle.length - 1] + 1;
+    while (end < draft.length && /[.!?…"'”’)\]]/.test(draft[end])) end++;
+    if (spots.some((s) => start < s.end && end > s.start)) continue;
+    spots.push({ start, end, question: it.question });
+  }
+  spots.sort((a, b) => a.start - b.start);
+
+  const note = $("weak-note");
+  const box = $("weak-draft");
+  const list = $("weak-list");
+  box.textContent = "";
+  list.textContent = "";
+  if (!spots.length) {
+    note.textContent = items.length
+      ? "We couldn't pinpoint a specific sentence this time. Try again, or test your reasoning against the steelman counterargument above."
+      : "No clearly unsupported claims found. That doesn't mean the draft is perfect, so test it against the steelman counterargument above.";
+  } else {
+    note.textContent = spots.length === 1 ? "1 weak spot found." : spots.length + " weak spots found.";
+    let pos = 0;
+    spots.forEach((s, i) => {
+      const sentence = draft.slice(s.start, s.end);
+      box.append(document.createTextNode(draft.slice(pos, s.start)));
+      const mark = document.createElement("mark");
+      mark.className = "weak";
+      const sr = document.createElement("span");
+      sr.className = "visually-hidden";
+      sr.textContent = "Weak spot " + (i + 1) + ": ";
+      const badge = document.createElement("span");
+      badge.className = "ws-n";
+      badge.setAttribute("aria-hidden", "true");
+      badge.textContent = String(i + 1);
+      mark.append(sr, document.createTextNode(sentence), badge);
+      box.append(mark);
+      pos = s.end;
+
+      const li = document.createElement("li");
+      const quote = document.createElement("p");
+      quote.className = "wsent";
+      quote.textContent = "“" + sentence + "”";
+      const q = document.createElement("p");
+      q.className = "wq";
+      appendInline(q, tidy(s.question));
+      li.append(quote, q);
+      list.append(li);
+    });
+    box.append(document.createTextNode(draft.slice(pos)));
+  }
+  $("weak-result").hidden = false;
+  announce(note.textContent);
+}
+
+async function showWeak() {
+  const mine = state.lastResult;
+  if (state.weaking || !mine) return;
+  setError("err-weak");
+  state.weaking = true;
+  const btn = $("btn-weak");
+  busy(btn, true, "Looking for weak spots...");
+  try {
+    const text = await api({ action: "weakspots", ...ctx(), draft: mine.draft });
+    if (state.lastResult === mine) renderWeak(text, mine.draft);
+  } catch (err) {
+    if (state.lastResult === mine) showError("err-weak", toMessage(err), showWeak);
+  }
+  busy(btn, false);
+  state.weaking = false;
+}
+
+$("defend-answer").addEventListener("input", updateAnswerState);
+$("btn-defend").addEventListener("click", checkAnswer);
+$("btn-weak").addEventListener("click", showWeak);
+updateAnswerState();
 
 // ---------- Save my session summary: .txt, Word (.doc) or PDF (print dialog). ----------
 // Built entirely in the browser and saved only to the student's own device (nothing extra is sent anywhere).
@@ -933,9 +1245,9 @@ function setSaveStatus(msg) {
 const STRESS_LOCK = ["revise", "back-coach", "new-session"];
 
 // Gate: under 20 words -> friendly message on the draft screen, focus the draft, never go to step 4.
-function blockShortDraft() {
+function blockShortDraft(msg = DRAFT_TOO_SHORT) {
   show("draft");
-  showError("err-draft", DRAFT_TOO_SHORT);
+  showError("err-draft", msg);
   $("draft").focus({ preventScroll: true });
   $("draft").scrollIntoView({ block: "center", behavior: scrollMode() });
 }
@@ -946,6 +1258,10 @@ async function runStress() {
   const draftWords = countWords(draft);
   if (draftWords < MIN_DRAFT_WORDS) {
     blockShortDraft();
+    return;
+  }
+  if (looksLikeFiller(draft)) {
+    blockShortDraft(DRAFT_FILLER);
     return;
   }
   state.stressing = true;
@@ -971,12 +1287,12 @@ async function runStress() {
     renderStress(text, draftWords);
   } catch (err) {
     // If the server guard fired anyway, handle it exactly like the client gate (no score is saved).
-    if (err && err.friendly && err.message === DRAFT_TOO_SHORT) {
+    if (err && err.friendly && (err.message === DRAFT_TOO_SHORT || err.message === DRAFT_FILLER)) {
       $("stress-loading").hidden = true;
       busy($("rerun"), false);
       STRESS_LOCK.forEach((id) => ($(id).disabled = false));
       state.stressing = false;
-      blockShortDraft();
+      blockShortDraft(err.message);
       return;
     }
     showError("err-stress", toMessage(err), runStress);
@@ -1000,8 +1316,11 @@ $("new-session").addEventListener("click", () => {
   state.scaffold = "";
   state.prompts = [];
   state.history = [];
+  state.attempts = [];
   state.lastResult = null;
   state.pending = null;
+  $("progress-strip").hidden = true;
+  resetFollowUps();
   $("save-status").textContent = "";
   $("print-summary").textContent = "";
   ["topic", "audience", "stance", "draft", "msg"].forEach((id) => ($(id).value = ""));

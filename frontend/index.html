@@ -364,6 +364,11 @@
             </div>
           </div>
         </div>
+        <div class="progress-strip" id="progress-strip" role="group" aria-labelledby="ps-title" hidden>
+          <p class="ps-title" id="ps-title">Your progress this session</p>
+          <div class="ps-row" id="ps-row"></div>
+          <p class="ps-note"><span class="trend" id="ps-trend" hidden></span><span id="ps-text"></span></p>
+        </div>
         <div class="result-grid">
           <div class="result-card counter">
             <h3><svg class="icon" aria-hidden="true"><use href="#i-swap"/></svg>Steelman counterargument</h3>
@@ -374,6 +379,33 @@
             <div class="rich" id="defense"></div>
           </div>
         </div>
+        <!-- Follow-ups after a Stress Test. Both send only the tested draft and the student's own typing to /api. -->
+        <div class="followup" id="defend-card">
+          <h3 class="fu-title"><svg class="icon" aria-hidden="true"><use href="#i-shield"/></svg>Try answering the defense question</h3>
+          <p class="helper">Write your answer in your own words. ThinkFirst checks your reasoning and asks a follow-up question. It never writes the answer for you.</p>
+          <label class="visually-hidden" for="defend-answer">Your answer to the defense question</label>
+          <textarea id="defend-answer" rows="4" maxlength="2000" placeholder="My answer: ..." aria-describedby="defend-count err-defend"></textarea>
+          <p class="hint" id="defend-count">0 words (at least 8 needed)</p>
+          <div class="error" id="err-defend" role="alert"></div>
+          <div class="fu-actions">
+            <button class="btn secondary" type="button" id="btn-defend" disabled>Check my answer</button>
+          </div>
+          <div class="defend-feedback" id="defend-feedback" hidden></div>
+        </div>
+        <div class="followup" id="weak-card">
+          <h3 class="fu-title"><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>Find the weak spots in your draft</h3>
+          <p class="helper">ThinkFirst marks sentences that make a claim without enough support. Each one comes with a question for you to answer. It never rewrites your sentences.</p>
+          <div class="fu-actions">
+            <button class="btn secondary" type="button" id="btn-weak">Show weak spots</button>
+          </div>
+          <div class="error" id="err-weak" role="alert"></div>
+          <div id="weak-result" hidden>
+            <p class="weak-note" id="weak-note"></p>
+            <div class="weak-draft" id="weak-draft"></div>
+            <ol class="weak-list" id="weak-list"></ol>
+          </div>
+        </div>
+        <span class="visually-hidden" id="fu-status" role="status"></span>
         <!-- Saves to the student's own device: date, topic, score + verdict, steelman, defense question,
              the tested draft and the coach conversation (if used). Nothing extra is sent to the server. -->
         <div class="summary-row" role="group" aria-labelledby="save-label">

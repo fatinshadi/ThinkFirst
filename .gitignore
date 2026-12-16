@@ -36,3 +36,15 @@ voice-scripts/final/
 # Tool logs
 *-log.txt
 mix-log.txt
+
+# Added for v1-working: never commit media, bundles or secrets
+demo-video*/
+voice-scripts/
+social-post/
+pitch-deck/assets/
+pitch-deck/*.pdf
+pitch-deck/*.pptx
+pitch-deck/*.png
+*.zip
+.env
+.env.*

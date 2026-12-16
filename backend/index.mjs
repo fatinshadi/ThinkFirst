@@ -21,7 +21,7 @@ const COACH_RULES = `You are a strict but supportive critical thinking mentor.
 Rules:
 - NEVER write sentences, paragraphs, essays or rewrites for the user. If asked, refuse kindly and turn the request into a thinking question.
 - Every reply: one sentence naming a genuine strength, one sentence naming a specific logical gap, then ONE open guiding question.
-- Under 130 words.
+- Hard limit: 100 words in total. This applies even when you refuse a request, so refuse in one short sentence, then give the strength, the gap and the question.
 ${GUARD}`;
 
 const STRESS_SYSTEM = `You are a strict, fair critical thinking examiner. Produce a Thinking Stress Test of the STUDENT'S DRAFT.
@@ -41,12 +41,90 @@ Steelman Counterargument: the strongest objection to the draft, 2 sentences max.
 Defense Question: one focused question the student must answer to defend the draft.
 ${GUARD}`;
 
+// Judges the student's written answer to the Stress Test's Defense Question. Never writes the answer.
+const DEFEND_SYSTEM = `You are a strict, fair critical thinking examiner. The student was asked a Defense Question about their draft and has written an answer. Judge ONLY the student's answer.
+What to judge:
+- Does the answer respond directly to the objection in the question, or does it dodge it?
+- Does it give a reason or specific evidence, not just repeat the claim?
+- Is the logic sound, without circular reasoning?
+Do NOT write, rewrite or improve the answer. Do NOT supply the missing reasons, evidence or example sentences.
+Output exactly these three lines in plain text (no markdown, no bullet points):
+Verdict: Convincing, Partly convincing or Not yet convincing - one sentence explaining why.
+Strength: one sentence naming the most useful part of the answer (if there is none, write: Not yet).
+Next question: one focused follow-up question that pushes the student to strengthen the answer.
+${GUARD}`;
+
+// Finds sentences in the draft that claim something without enough support. Asks questions only.
+const WEAKSPOTS_SYSTEM = `You are a strict, fair critical thinking examiner. Find up to 3 sentences in the STUDENT'S DRAFT that make a claim without enough support: no reason, no evidence, circular logic, or an unexamined assumption.
+Rules:
+- Copy each sentence EXACTLY as written in the draft, character for character. Never change, shorten or fix it.
+- For each sentence, ask ONE question that makes the student find the missing support themselves.
+- Do NOT supply the evidence or reasoning. Do NOT rewrite the sentence or give example sentences.
+- If the draft has no unsupported claims, output exactly: None
+Output format, nothing else (plain text, no markdown, no numbering):
+Sentence: <the exact sentence from the draft>
+Question: <one question>
+Leave a blank line between items.
+${GUARD}`;
+
 // Stress Test guard: drafts under this many words are not sent to Bedrock.
 const MIN_DRAFT_WORDS = 20;
 const DRAFT_TOO_SHORT = "Write a few sentences in your own words first. The stress test needs your thinking to test.";
 const countWords = (s) => (typeof s === "string" ? s.trim().split(/\s+/).filter(Boolean).length : 0);
 
-const LIMITS = { topic: 300, audience: 300, stance: 1500, draft: 8000, msg: 2000, scaffold: 3000 };
+// Filler guard: a draft that reaches 20 words only by repeating itself is not sent to Bedrock either.
+// It flags (1) fewer than 10 different words, (2) one word making up over 35% of the text, or
+// (3) a text whose 3-word phrases mostly repeat (the same sentence pasted again and again).
+// It cannot catch random gibberish with many different words; the scoring model still marks that down.
+// FILLER-CHECK START (keep identical to frontend/app.js; scripts/test-filler.mjs compares the two copies)
+function looksLikeFiller(s) {
+  const w = String(s || "").toLowerCase().match(/[\p{L}\p{N}'’]+/gu) || [];
+  if (new Set(w).size < 10) return true;
+  const counts = new Map();
+  for (const x of w) counts.set(x, (counts.get(x) || 0) + 1);
+  if (Math.max(...counts.values()) / w.length > 0.35) return true;
+  if (w.length >= 12) {
+    const tri = new Set();
+    for (let i = 0; i + 2 < w.length; i++) tri.add(w[i] + " " + w[i + 1] + " " + w[i + 2]);
+    if (tri.size / (w.length - 2) < 0.6) return true;
+  }
+  return false;
+}
+// FILLER-CHECK END
+const DRAFT_FILLER =
+  "Your draft repeats the same words. Write a few different sentences in your own words so the stress test has your thinking to test.";
+
+const LIMITS = { topic: 300, audience: 300, stance: 1500, draft: 8000, msg: 2000, scaffold: 3000, question: 600, answer: 2000 };
+
+// Defense answer guard: very short answers are not sent to Bedrock.
+const MIN_ANSWER_WORDS = 8;
+const ANSWER_TOO_SHORT = "Write at least a sentence in your own words so the coach has your reasoning to check.";
+const words = (s) => String(s || "").toLowerCase().match(/[\p{L}\p{N}'’]+/gu) || [];
+
+// Weak-spot answers are only kept when the quoted sentence really appears in the student's draft
+// (compared without punctuation or capital letters), so the model can't invent a sentence.
+const plain = (s) => String(s || "").toLowerCase().replace(/[^\p{L}\p{N}\s]/gu, " ").replace(/\s+/g, " ").trim();
+function keepRealSentences(raw, draft) {
+  const d = plain(draft);
+  const items = [];
+  let cur = null;
+  for (const line of String(raw || "").replace(/\r/g, "").split("\n")) {
+    const s = line.match(/^\W*Sentence\s*\d*\s*:\s*(.+)$/i);
+    const q = line.match(/^\W*Question\s*\d*\s*:\s*(.+)$/i);
+    if (s) { cur = { sentence: s[1], question: "" }; items.push(cur); }
+    else if (q && cur && !cur.question) cur.question = q[1];
+  }
+  const trim = (t) => t.replace(/^[\s*"“”']+|[\s*"“”']+$/g, "").trim();
+  const out = [];
+  for (const it of items) {
+    const sentence = trim(it.sentence);
+    const question = trim(it.question.replace(/\*/g, ""));
+    if (!question || sentence.length > 400 || plain(sentence).length < 12 || !d.includes(plain(sentence))) continue;
+    out.push(`Sentence: ${sentence}\nQuestion: ${question}`);
+    if (out.length === 3) break;
+  }
+  return out.length ? out.join("\n\n") : "None";
+}
 const MAX_HISTORY = 20;
 const MAX_BODY = 64 * 1024;
 
@@ -61,7 +139,7 @@ function res(status, body) {
 // ---------- Logging: one JSON line per request with timing, status and error CODES only. ----------
 // Never logged: topic, audience, stance, draft, chat messages, scaffold, model replies, or error messages
 // (e.message can contain arbitrary text). Only fixed identifiers like "ThrottlingException" are recorded.
-const ACTIONS = new Set(["scaffold", "coach", "stress"]);
+const ACTIONS = new Set(["scaffold", "coach", "stress", "defend", "weakspots"]);
 const THROTTLE_ERRORS = new Set(["ThrottlingException", "ServiceQuotaExceededException", "TooManyRequestsException"]);
 const errName = (e) => (/^[A-Za-z][A-Za-z0-9]{0,63}$/.test(String(e?.name)) ? e.name : "Error");
 const log = (fields) => console.log(JSON.stringify({ t: new Date().toISOString(), ...fields }));
@@ -179,6 +257,10 @@ async function route(event, trace) {
         trace.errors.push({ error: "DraftTooShort" });
         return res(400, { error: DRAFT_TOO_SHORT });
       }
+      if (looksLikeFiller(str(b.draft, LIMITS.draft))) {
+        trace.errors.push({ error: "DraftFiller" });
+        return res(400, { error: DRAFT_FILLER });
+      }
       const chat = cleanHistory(b.messages)
         .map((m) => `${m.role === "user" ? "Student" : "Coach"}: ${m.content[0].text}`)
         .join("\n");
@@ -187,6 +269,35 @@ async function route(event, trace) {
         `Coach chat:\n${chat || "(none)"}`;
       const text = await converse(STRESS_SYSTEM, [{ role: "user", content: [{ text: content }] }], 400, trace);
       return res(200, { text });
+    }
+
+    if (b.action === "defend") {
+      const question = str(b.question, LIMITS.question);
+      const answer = str(b.answer, LIMITS.answer);
+      if (!question) return res(400, { error: "A question is required" });
+      if (countWords(answer) < MIN_ANSWER_WORDS || new Set(words(answer)).size < 5) {
+        trace.errors.push({ error: "AnswerTooShort" });
+        return res(400, { error: ANSWER_TOO_SHORT });
+      }
+      const content =
+        `${ctxBlock(b)}\n\nStudent's draft:\n${str(b.draft, LIMITS.draft) || "(empty)"}\n\n` +
+        `Defense Question:\n${question}\n\nStudent's answer:\n${answer}`;
+      const text = await converse(DEFEND_SYSTEM, [{ role: "user", content: [{ text: content }] }], 300, trace);
+      return res(200, { text });
+    }
+
+    if (b.action === "weakspots") {
+      const draft = str(b.draft, LIMITS.draft);
+      if (countWords(draft) < MIN_DRAFT_WORDS) {
+        trace.errors.push({ error: "DraftTooShort" });
+        return res(400, { error: DRAFT_TOO_SHORT });
+      }
+      if (looksLikeFiller(draft)) {
+        trace.errors.push({ error: "DraftFiller" });
+        return res(400, { error: DRAFT_FILLER });
+      }
+      const raw = await converse(WEAKSPOTS_SYSTEM, [{ role: "user", content: [{ text: `${ctxBlock(b)}\n\nDraft:\n${draft}` }] }], 500, trace);
+      return res(200, { text: keepRealSentences(raw, draft) });
     }
 
     return res(400, { error: "Unknown action" });
