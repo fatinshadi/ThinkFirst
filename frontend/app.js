@@ -560,7 +560,7 @@ function bubbleRow(cls, whoText) {
 }
 
 function addWelcome() {
-  const { li, bubble } = bubbleRow("coach welcome", "Your Socratic coach");
+  const { li, bubble } = bubbleRow("coach welcome", "Your thinking coach");
   const p = document.createElement("p");
   p.textContent = OPENING;
   bubble.append(p);
@@ -856,7 +856,7 @@ function renderProgress(sameDraft) {
       : diff > 0
       ? "Up " + points(diff) + " since your first try."
       : diff < 0
-      ? "Down " + points(-diff) + " since your first try. Read the steelman counterargument, then try again."
+      ? "Down " + points(-diff) + " since your first try. Read the strongest objection, then try again."
       : "Same score as your first try. Try answering the defense question in your revision.";
   }
   $("progress-strip").hidden = false;
@@ -1034,8 +1034,8 @@ function renderWeak(text, draft) {
   list.textContent = "";
   if (!spots.length) {
     note.textContent = items.length
-      ? "We couldn't pinpoint a specific sentence this time. Try again, or test your reasoning against the steelman counterargument above."
-      : "No clearly unsupported claims found. That doesn't mean the draft is perfect, so test it against the steelman counterargument above.";
+      ? "We couldn't pinpoint a specific sentence this time. Try again, or test your reasoning against the strongest objection above."
+      : "No clearly unsupported claims found. That doesn't mean the draft is perfect, so test it against the strongest objection above.";
   } else {
     note.textContent = spots.length === 1 ? "1 weak spot found." : spots.length + " weak spots found.";
     let pos = 0;
@@ -1115,7 +1115,7 @@ function buildSummary() {
       ["Date", date],
       ["Topic", topic],
       ["Original thinking score", r.score + "/10 (" + r.verdict + ")"],
-      ["Steelman counterargument", r.steelman],
+      ["Strongest objection", r.steelman],
       ["Defense question I was asked", r.defense],
       ...(state.attempts.length > 1
         ? [["Score progress this session", state.attempts.map((a) => a.score + "/10").join(" → ")]]
@@ -1175,7 +1175,7 @@ function saveTxt() {
   }
   out.push("", "My draft", "--------", ...toLines(s.draft));
   if (s.chat.length) {
-    out.push("", "Socratic coach conversation", "---------------------------");
+    out.push("", "Thinking coach conversation", "---------------------------");
     s.chat.forEach((m, i) => {
       if (i) out.push("");
       out.push(...toLines(m.who + ": " + m.text));
@@ -1201,7 +1201,7 @@ function saveDoc() {
       : "") +
     "<h2>My draft</h2><p>" + esc(s.draft) + "</p>";
   if (s.chat.length) {
-    body += "<h2>Socratic coach conversation</h2>" +
+    body += "<h2>Thinking coach conversation</h2>" +
       s.chat.map((m) => "<p><b>" + escapeHtml(m.who) + ":</b> " + esc(m.text) + "</p>").join("");
   }
   const html =
@@ -1239,7 +1239,7 @@ function savePdf() {
   appendLines(d, s.draft);
   box.append(d);
   if (s.chat.length) {
-    add("h2", "Socratic coach conversation");
+    add("h2", "Thinking coach conversation");
     s.chat.forEach((m) => labelled(m.who, m.text));
   }
   // The document title becomes the suggested PDF file name.
