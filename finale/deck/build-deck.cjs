@@ -107,27 +107,23 @@ function todo(s, text, x, y, w, h) {
 {
   const s = slide(
     "0:45-1:30 (target 45 s, not a hard stop; 6:00 total is the only hard limit) · Speaker: Cyristal · B1, B2.\n" +
-      "Format from the organiser (AWS group chat, 17 Dec 13:50): one short sentence per change, 'We learned X. We fixed it with Y. Result: A to B.' Say the numbers out loud. Show the best change live, the other two in one line each.\n" +
-      "Say: \"This is ThinkFirst as we submitted it in Round 1. We made three changes. One: we learned a score alone gave students nothing to do, so we built Defend and Improve. Result: a draft went from 3 to 6 out of 10, and 3 of the 4 testers who re-tested raised their score. Two: our guardrail also blocked essays about AI, so it now checks only the student's request. Essays about AI went from blocked to coached. Three: testers said words like Socratic and Steelman were too hard, so we renamed them. Jargon labels went from 4 to 0. Let me show you the first one live.\"\n" +
-      "Sources: docs/improvement-measure.md (3/10 to 6/10; guardrail v3 verified live 12:41), finale/user-test/summary.md (3 of 4), commits e01244b and cb5b83a (4 labels renamed). Left image: Round 1 submission image, unchanged."
+      "Official Finale rules (PDF, 17 Dec): ONE improvement, ONE slide, three lines; no extra credit for many improvements. B2 Level 4 = one Round 1 weakness + one fact + one before-and-after measure.\n" +
+      "Say: \"This is ThinkFirst as we submitted it in Round 1. What we learned: it gave a score and stopped, so a student who saw 3 out of 10 had nothing to do next. We chose this because only 1 in 3 Malaysian students believe they are still learning when they use AI. So we built Defend and Improve: defend your answer, find your weak sentences, revise and re-test. The measure: the same four-sentence opinion went from 3 to 6 out of 10 after one revision, and 3 of our 4 testers who re-tested raised their score. Let me show you live.\"\n" +
+      "Do not list the other fixes (guardrail retry, plain labels) as separate improvements; they are part of making this loop work. Sources: docs/improvement-measure.md (3/10 to 6/10), finale/user-test/summary.md (3 of 4), slide 2 (33%, YouGov 2026). Left image: Round 1 submission image, unchanged."
   );
-  headline(s, "Since Round 1: a loop students finish, a fairer guardrail, plainer words.", "Before and After");
-  s.addText("Round 1, as submitted", { x: 0.8, y: 1.8, w: 4.6, h: 0.35, fontFace: BODY, fontSize: 13, bold: true, color: C.ink2 });
-  image(s, ROUND1_IMAGE, 0.8, 2.15, 4.6, 4.5);
-  const hd = (x) => ({ text: x, options: { bold: true, color: C.white, fill: { color: C.indigo } } });
-  const res = (x, fill) => ({ text: x, options: { bold: true, color: C.indigo, fill: { color: fill } } });
-  const cell = (x, fill, bold) => ({ text: x, options: { fill: { color: fill }, bold: !!bold } });
-  const rows = [
-    [hd("Change"), hd("We learned"), hd("We fixed it with"), hd("Result")],
-    [cell("1 Defend and Improve (live)", C.yellow, true), cell("A score alone gave students nothing to do", C.yellow), cell("Defend → weak spots → revise → re-test", C.yellow), res("3/10 → 6/10\n3 of 4 testers improved", C.yellow)],
-    [cell("2 Fairer guardrail", C.white, true), cell("It also blocked essays about AI", C.white), cell("The no-essay rule checks only the student's request", C.white), res("Essays about AI: blocked → coached", C.white)],
-    [cell("3 Plain words", C.white, true), cell("Testers found \"Socratic\" and \"Steelman\" too hard", C.white), cell("Thinking coach, Strongest objection, Thinking questions", C.white), res("Jargon words: 4 → 0", C.white)],
+  headline(s, "Before and After: a score students could not act on became a loop they finish.", "Before and After");
+  s.addText("Round 1, as submitted", { x: 0.8, y: 1.8, w: 5.6, h: 0.35, fontFace: BODY, fontSize: 13, bold: true, color: C.ink2 });
+  image(s, ROUND1_IMAGE, 0.8, 2.15, 5.6, 4.6);
+  const lines = [
+    ["1  What we learned, and why this one", "Round 1 gave a score, then stopped: students had nothing to do with it. Only 1 in 3 Malaysian students believe they still learn when using AI."],
+    ["2  What we fixed", "Defend and Improve: defend your answer → find weak spots → revise with a fix list → re-test."],
+    ["3  The measure", "A 4-sentence opinion: 3/10 → 6/10 after one revision.\n3 of 4 testers who re-tested raised their score."],
   ];
-  s.addTable(rows, {
-    x: 5.75, y: 1.85, w: 6.85, colW: [1.45, 1.75, 1.95, 1.7],
-    rowH: [0.45, 1.45, 1.45, 1.45],
-    fontFace: BODY, fontSize: 13, color: C.ink, valign: "middle",
-    border: { type: "solid", pt: 1, color: C.ink }, margin: 0.08,
+  lines.forEach(([t, b], i) => {
+    const y = 1.85 + i * 1.65;
+    card(s, 6.8, y, 5.8, 1.5, i === 2 ? C.yellow : C.white);
+    add(s, t, 7.05, y + 0.1, 5.4, 0.4, { size: 16, bold: true, color: C.indigo });
+    add(s, b, 7.05, y + 0.5, 5.4, 0.95, { size: 14 });
   });
 }
 // 4. Live demo (1:30-4:00)

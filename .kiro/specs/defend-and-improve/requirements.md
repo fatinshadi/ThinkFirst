@@ -6,7 +6,7 @@ Team She++ · ThinkFirst · Day 2 improvement · written Thu 17 Dec 2026
 
 **Problem.** In Round 1, ThinkFirst stopped at a score. A student saw "4/10", a counterargument and a defense question, and then had nowhere to go: the app told them their thinking was weak but gave them no guided way to fix it. Research on AI and learning points the same way: students who lean on AI without guardrails learn less once the AI is gone ([Bastani et al., PNAS 2025](https://pmc.ncbi.nlm.nih.gov/articles/PMC12232635/)), and passive AI help encourages "metacognitive laziness" ([Fan et al., BJET 2024](https://arxiv.org/abs/2412.09315)).
 
-**User.** A Malaysian secondary or university student writing an argument essay. Example person: [team to fill in: one real student, first name and level only].
+**User.** A Malaysian secondary or university student writing an argument essay. Example person: a Year 1 degree student who tested the live app on 17 Dec (no name kept): first Stress Test 4/10, then defended, found weak spots, revised and re-tested to 5/10 (`finale/user-test/summary.md`, tester D).
 
 **What will change.** After the Stress Test, the student follows one guided loop on one screen:
 1. **Defend**: answer the defense question; ThinkFirst judges the reasoning (Convincing / Partly / Not yet) and asks one follow-up.
