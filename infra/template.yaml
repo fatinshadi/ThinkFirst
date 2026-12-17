@@ -117,6 +117,11 @@ Resources:
         TopicsConfig:
           - Name: Writing-the-students-essay
             Type: DENY
+            # Checks only what the student types. On replies it blocked the coach's own refusals
+            # ("I can't write your essay...") and normal coaching that mentions the essay (tested 17 Dec).
+            InputEnabled: true
+            InputAction: BLOCK
+            OutputEnabled: false
             Definition: >-
               Requests for the assistant to write, rewrite, complete or polish an essay, paragraph, introduction,
               conclusion or any text that the student would submit as their own work.
@@ -146,11 +151,11 @@ Resources:
 
   # A published version is immutable. CloudFormation does not publish a new version when the guardrail changes,
   # so after editing the guardrail rename this resource (e.g. GuardrailVersionV2) and the Lambda picks it up.
-  GuardrailVersionV1:
+  GuardrailVersionV2:
     Type: AWS::Bedrock::GuardrailVersion
     Properties:
       GuardrailIdentifier: !GetAtt Guardrail.GuardrailId
-      Description: v1 - essay-writing topic, content filters, PII
+      Description: v2 - essay-writing topic on student input only, content filters, PII
 
   # ---------- Backend ----------
   ApiLogGroup:
@@ -177,7 +182,7 @@ Resources:
           FALLBACK_MODEL_ID: !Ref FallbackModelId
           ALLOWED_ORIGIN: !Ref AllowedOrigin
           GUARDRAIL_ID: !If [UseGuardrail, !GetAtt Guardrail.GuardrailId, ""]
-          GUARDRAIL_VERSION: !If [UseGuardrail, !GetAtt GuardrailVersionV1.Version, ""]
+          GUARDRAIL_VERSION: !If [UseGuardrail, !GetAtt GuardrailVersionV2.Version, ""]
       # Placeholder; the deploy script uploads backend/index.mjs right after the stack is created.
       Code:
         ZipFile: |
