@@ -283,6 +283,15 @@
         <svg class="title-spark" viewBox="0 0 120 140" aria-hidden="true" focusable="false"><use href="#spark-thinking"/></svg>
       </div>
       <p class="helper">Write in your own words. Rough is fine. Even a few sentences gives the coach something to work with.</p>
+      <!-- Shown when the student comes back from the Stress Test to revise: only questions and the student's own sentences. -->
+      <aside class="fix-list" id="fix-list" aria-labelledby="fix-title" hidden>
+        <h3 id="fix-title"><svg class="icon" aria-hidden="true"><use href="#i-target"/></svg>Your fix list</h3>
+        <p class="helper" id="fix-help">Answer these in your own words in your draft, then run the Stress Test again.</p>
+        <ol id="fix-items"></ol>
+        <div class="fu-actions">
+          <button class="btn" type="button" id="fix-retest"><svg class="icon" aria-hidden="true"><use href="#i-gauge"/></svg> Run the Stress Test again</button>
+        </div>
+      </aside>
       <details class="reminder">
         <summary>Show my thinking prompts</summary>
         <ol id="prompt-reminder"></ol>
@@ -385,7 +394,7 @@
         </div>
         <!-- Follow-ups after a Stress Test. Both send only the tested draft and the student's own typing to /api. -->
         <div class="followup" id="defend-card">
-          <h3 class="fu-title"><svg class="icon" aria-hidden="true"><use href="#i-shield"/></svg>Try answering the defense question</h3>
+          <h3 class="fu-title"><span class="step-n" aria-hidden="true">1</span><span class="visually-hidden">Step 1: </span>Defend your answer</h3>
           <p class="helper">Write your answer in your own words. ThinkFirst checks your reasoning and asks a follow-up question. It never writes the answer for you.</p>
           <label class="visually-hidden" for="defend-answer">Your answer to the defense question</label>
           <textarea id="defend-answer" rows="4" maxlength="2000" placeholder="My answer: ..." aria-describedby="defend-count err-defend"></textarea>
@@ -397,7 +406,7 @@
           <div class="defend-feedback" id="defend-feedback" hidden></div>
         </div>
         <div class="followup" id="weak-card">
-          <h3 class="fu-title"><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>Find the weak spots in your draft</h3>
+          <h3 class="fu-title"><span class="step-n" aria-hidden="true">2</span><span class="visually-hidden">Step 2: </span>Find the weak spots in your draft</h3>
           <p class="helper">ThinkFirst marks sentences that make a claim without enough support. Each one comes with a question for you to answer. It never rewrites your sentences.</p>
           <div class="fu-actions">
             <button class="btn secondary" type="button" id="btn-weak">Show weak spots</button>
@@ -407,6 +416,13 @@
             <p class="weak-note" id="weak-note"></p>
             <div class="weak-draft" id="weak-draft"></div>
             <ol class="weak-list" id="weak-list"></ol>
+          </div>
+        </div>
+        <div class="followup" id="revise-card">
+          <h3 class="fu-title"><span class="step-n" aria-hidden="true">3</span><span class="visually-hidden">Step 3: </span>Revise and re-test</h3>
+          <p class="helper">Go back to your draft with your fix list beside it. Change it in your own words, then run the Stress Test again to see your Before → After. Your answers to the defense question count as evidence of your thinking.</p>
+          <div class="fu-actions">
+            <button class="btn" type="button" id="revise"><svg class="icon" aria-hidden="true"><use href="#i-pencil"/></svg> Revise my draft</button>
           </div>
         </div>
         <span class="visually-hidden" id="fu-status" role="status"></span>
@@ -435,7 +451,6 @@
       <div class="actions">
         <button class="btn ghost" type="button" id="back-coach"><svg class="icon" aria-hidden="true"><use href="#i-back"/></svg> Back to coach</button>
         <span class="spacer"></span>
-        <button class="btn secondary" type="button" id="revise"><svg class="icon" aria-hidden="true"><use href="#i-pencil"/></svg> Revise my draft</button>
         <button class="btn secondary" type="button" id="rerun"><svg class="icon" aria-hidden="true"><use href="#i-gauge"/></svg> Run again</button>
         <button class="btn" type="button" id="new-session"><svg class="icon" aria-hidden="true"><use href="#i-refresh"/></svg> Start a new session</button>
       </div>

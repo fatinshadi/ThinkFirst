@@ -156,7 +156,9 @@ const EXAMPLE = {
 const PROMPT_LABELS = ["Core Claim Check", "Counterargument and Blind Spot", "Evidence and Logic Check"];
 const PROMPT_ICONS = ["i-target", "i-swap", "i-search"];
 const VIEW_STEP = { topic: 1, scaffold: 1, draft: 2, coach: 3, stress: 4 };
-const state = { scaffold: "", prompts: [], history: [], attempts: [], stressing: false, scaffolding: false, defending: false, weaking: false };
+// defenses: the student's own answers to defense questions this session ({ question, answer }), sent with re-tests.
+const state = { scaffold: "", prompts: [], history: [], attempts: [], defenses: [], stressing: false, scaffolding: false, defending: false, weaking: false };
+const MAX_DEFENSES = 3;
 
 // ---------- helpers ----------
 // ---------- Safe light-markdown rendering (DOM nodes + textContent only; never innerHTML on model text) ----------
@@ -898,6 +900,7 @@ function resetFollowUps() {
   setError("err-defend");
   setError("err-weak");
   $("fu-status").textContent = "";
+  $("fix-list").hidden = true; // the fix list belongs to the previous test; Revise rebuilds it
   updateAnswerState();
 }
 
@@ -957,7 +960,16 @@ async function checkAnswer() {
   busy(btn, true, "Checking...");
   try {
     const text = await api({ action: "defend", ...ctx(), draft: mine.draft, question: mine.defense, answer });
-    if (state.lastResult === mine) renderDefense(text); // ignore a reply that arrives after a new test or session
+    if (state.lastResult === mine) {
+      // ignore a reply that arrives after a new test or session
+      renderDefense(text);
+      mine.defenseAnswer = answer.trim();
+      mine.defenseFeedback = parseDefense(text);
+      // Keep the student's own answer for the next Stress Test (one entry per question, newest last).
+      state.defenses = state.defenses.filter((d) => d.question !== mine.defense);
+      state.defenses.push({ question: mine.defense, answer: mine.defenseAnswer });
+      if (state.defenses.length > MAX_DEFENSES) state.defenses.splice(0, state.defenses.length - MAX_DEFENSES);
+    }
   } catch (err) {
     if (state.lastResult === mine) showError("err-defend", toMessage(err), checkAnswer);
   }
@@ -1057,6 +1069,7 @@ function renderWeak(text, draft) {
   }
   $("weak-result").hidden = false;
   announce(note.textContent);
+  return spots.map((s) => ({ sentence: draft.slice(s.start, s.end), question: tidy(s.question) }));
 }
 
 async function showWeak() {
@@ -1068,7 +1081,7 @@ async function showWeak() {
   busy(btn, true, "Looking for weak spots...");
   try {
     const text = await api({ action: "weakspots", ...ctx(), draft: mine.draft });
-    if (state.lastResult === mine) renderWeak(text, mine.draft);
+    if (state.lastResult === mine) mine.weakItems = renderWeak(text, mine.draft);
   } catch (err) {
     if (state.lastResult === mine) showError("err-weak", toMessage(err), showWeak);
   }
@@ -1088,6 +1101,8 @@ updateAnswerState();
 const TOPIC_MAX = 300; // same limit as the Topic field (maxlength) and the backend
 const SUMMARY_TITLE = "ThinkFirst session summary";
 
+const DEFENSE_LABELS = { convincing: "Convincing", "partly convincing": "Partly convincing", "not yet convincing": "Not yet convincing" };
+
 function buildSummary() {
   const r = state.lastResult;
   if (!r) return null;
@@ -1102,6 +1117,15 @@ function buildSummary() {
       ["Original thinking score", r.score + "/10 (" + r.verdict + ")"],
       ["Steelman counterargument", r.steelman],
       ["Defense question I was asked", r.defense],
+      ...(state.attempts.length > 1
+        ? [["Score progress this session", state.attempts.map((a) => a.score + "/10").join(" → ")]]
+        : []),
+      ...state.defenses.map((d, i) => [
+        "My defense " + (i + 1),
+        "Question: " + d.question + "\nMy answer: " + d.answer,
+      ]),
+      ...(r.defenseFeedback ? [["Coach's verdict on my answer", DEFENSE_LABELS[r.defenseFeedback.level] || r.defenseFeedback.level]] : []),
+      ...(r.weakItems || []).map((w, i) => ["Weak spot " + (i + 1), "“" + w.sentence + "” " + w.question]),
     ],
     prompts: r.prompts, // [{ label, q }] - the Thinking Scaffold questions
     draft: r.draft,
@@ -1288,7 +1312,7 @@ async function runStress() {
       draft: draft.trim(),
       chat: state.history.map((m) => ({ who: m.role === "user" ? "You" : "Coach", text: m.role === "user" ? m.text : clean(m.text) })),
     };
-    const text = await api({ action: "stress", ...ctx(), draft, messages: state.history });
+    const text = await api({ action: "stress", ...ctx(), draft, messages: stressMessages() });
     renderStress(text, draftWords);
   } catch (err) {
     // If the server guard fired anyway, handle it exactly like the client gate (no score is saved).
@@ -1311,8 +1335,53 @@ async function runStress() {
 
 $("btn-stress").addEventListener("click", runStress);
 $("rerun").addEventListener("click", runStress);
+$("fix-retest").addEventListener("click", runStress);
 $("back-coach").addEventListener("click", () => { show("coach"); $("msg").focus({ preventScroll: true }); });
-$("revise").addEventListener("click", () => { show("draft"); $("draft").focus({ preventScroll: true }); });
+$("revise").addEventListener("click", () => {
+  renderFixList();
+  show("draft");
+  $("draft").focus({ preventScroll: true });
+});
+
+// ---------- Fix list on the draft screen ----------
+// Only questions and the student's own sentences: never a verdict reason, a rewrite or any other model text.
+function renderFixList() {
+  const r = state.lastResult;
+  const box = $("fix-list");
+  const list = $("fix-items");
+  list.textContent = "";
+  if (!r) {
+    box.hidden = true;
+    return;
+  }
+  const item = (lead, body, quote) => {
+    const li = document.createElement("li");
+    const b = document.createElement("strong");
+    b.textContent = lead + " ";
+    li.append(b);
+    if (quote) {
+      const q = document.createElement("span");
+      q.className = "wsent";
+      q.textContent = "“" + quote + "” ";
+      li.append(q);
+    }
+    appendInline(li, body);
+    list.append(li);
+  };
+  if (r.defense) item("Defense question:", r.defense);
+  if (r.defenseFeedback && r.defenseFeedback.next) item("Coach's follow-up:", r.defenseFeedback.next);
+  (r.weakItems || []).forEach((w, i) => item("Weak spot " + (i + 1) + ":", w.question, w.sentence));
+  box.hidden = !list.children.length;
+}
+
+// The student's own defense answers, added after the coach chat as their words (never the coach's reply).
+function stressMessages() {
+  const extra = state.defenses.map((d) => ({
+    role: "user",
+    text: ("My answer to the defense question \"" + d.question + "\": " + d.answer).slice(0, 2000),
+  }));
+  return [...state.history, ...extra];
+}
 
 // ---------- Start a new session ----------
 $("new-session").addEventListener("click", () => {
@@ -1322,9 +1391,12 @@ $("new-session").addEventListener("click", () => {
   state.prompts = [];
   state.history = [];
   state.attempts = [];
+  state.defenses = [];
   state.lastResult = null;
   state.pending = null;
   $("progress-strip").hidden = true;
+  $("fix-list").hidden = true;
+  $("fix-items").textContent = "";
   resetFollowUps();
   $("save-status").textContent = "";
   $("print-summary").textContent = "";

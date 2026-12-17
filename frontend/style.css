@@ -674,3 +674,13 @@ html.rm .confetti { display: none; }
 /* AI notice: always visible above the steps */
 .ai-notice { background: var(--lilac); color: var(--ink); border-bottom: var(--line); }
 .ai-notice p { margin: 0; padding: .5rem 0; text-align: center; font-size: var(--fs-small); font-weight: 700; }
+
+/* Defend and Improve: numbered steps after the Stress Test, and the fix list beside the draft */
+.step-n { display: inline-grid; place-items: center; width: 1.75rem; height: 1.75rem; border-radius: 50%; border: var(--line); background: var(--yellow); color: var(--ink); font-weight: 800; font-size: 1rem; flex: none; }
+.fix-list { margin: 0 0 var(--s3); padding: var(--s3); border: var(--line); border-left: 8px solid var(--yellow); border-radius: var(--r-card); background: var(--paper); color: var(--ink); }
+.fix-list h3 { display: flex; align-items: center; gap: var(--s1); margin: 0 0 var(--s1); font-size: 1.0625rem; color: var(--ink); }
+.fix-list .helper { margin: 0 0 var(--s2); }
+.fix-list ol { margin: 0; padding-left: 1.5rem; display: grid; gap: var(--s1); }
+.fix-list .wsent { font-style: italic; color: var(--ink-2); }
+html.hc .fix-list, html.hc .step-n { background: #fff !important; color: #000 !important; border-color: #000 !important; }
+html.hc .fix-list .wsent { color: #000 !important; }
