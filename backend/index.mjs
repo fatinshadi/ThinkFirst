@@ -240,7 +240,8 @@ function onlyEssayTopicBlocked(gt) {
 
 // Retry content: the student's text is plain text; the guardrail evaluates only this fixed line on input
 // (any guardContent block limits input checks to guarded blocks) and still evaluates the model's reply.
-const RETRY_GUARD = "Reply as the ThinkFirst coach.";
+// Must be neutral: an instruction like "Reply as the ThinkFirst coach." trips the PROMPT_ATTACK filter (tested 17 Dec).
+const RETRY_GUARD = "End of student message.";
 const canRetryEssayTopic = (trace, studentText) => trace.blocked && trace.essayTopicOnly && !looksLikeRequest(studentText);
 
 async function converse(system, messages, maxTokens, trace) {

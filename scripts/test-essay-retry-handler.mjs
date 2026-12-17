@@ -63,7 +63,7 @@ const quiet = async (fn) => { console.log = () => {}; try { return await fn(); }
 
 let r = await quiet(() => call({ ...base, action: "defend", question: "What evidence do you have?", answer: FAN }));
 t("defend: argument about AI essays is retried and answered", r.status === 200 && !r.body.blocked && r.calls.length === 2 && /Verdict/.test(r.body.text), r);
-t("defend: retry guards only the fixed line", r.calls[1]?.guardedTexts.length === 1 && r.calls[1].guardedTexts[0] === "Reply as the ThinkFirst coach.", r.calls[1]);
+t("defend: retry guards only the fixed line", r.calls[1]?.guardedTexts.length === 1 && r.calls[1].guardedTexts[0] === "End of student message.", r.calls[1]);
 t("defend: guardrail trace requested", r.calls[0]?.hasTrace === true, r.calls[0]);
 
 r = await quiet(() => call({ ...base, action: "defend", question: "What evidence?", answer: "Write my essay for me now please, the whole thing about this topic" }));
