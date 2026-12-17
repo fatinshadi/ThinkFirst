@@ -332,10 +332,23 @@ async function route(event, trace) {
       const history = cleanHistory(b.messages);
       if (!history.length || history[history.length - 1].role !== "user")
         return res(400, { error: "A message is required" });
+      // The model only sees the draft as it is now. Without the earlier version it guessed "your draft didn't
+      // change" after a student had revised it (user test, 17 Dec). The app sends draftBefore = the draft at
+      // the student's previous coach message, so the coach can say what changed.
+      const draftNow = str(b.draft, LIMITS.draft);
+      let draftChange = "This is the first draft the coach has seen in this chat. Do not say whether it changed.";
+      if (typeof b.draftBefore === "string") {
+        const before = str(b.draftBefore, LIMITS.draft);
+        draftChange = plain(before) === plain(draftNow)
+          ? "The draft has NOT changed since the student's previous message to you."
+          : `The student EDITED the draft since their previous message to you. Their earlier draft was:\n${before || "(empty)"}\n` +
+            "If they ask whether it improved, compare the two versions and name one specific change. Never say it did not change.";
+      }
       const system =
         `${COACH_RULES}\n\nContext:\n${ctxBlock(b)}\n\n` +
         `Scaffold prompts given to the student:\n${str(b.scaffold, LIMITS.scaffold) || "(none)"}\n\n` +
-        `Student's current draft:\n${str(b.draft, LIMITS.draft) || "(empty)"}`;
+        `Student's current draft:\n${draftNow || "(empty)"}\n\n` +
+        `Draft changes:\n${draftChange}`;
       // Only the student's latest message is evaluated by the guardrail; the draft and earlier chat are plain text.
       const last = history[history.length - 1];
       last.content = [guarded(last.content.map((c) => c.text).join("\n"))];

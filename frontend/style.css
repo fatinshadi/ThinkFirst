@@ -491,7 +491,7 @@ mark.weak { background: var(--yellow); color: var(--ink); padding: .05em .25em; 
 .weak-list .wsent { font-style: italic; color: var(--ink-2); }
 .weak-list .wq { margin-top: .25rem; font-weight: 700; }
 
-.result-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); gap: var(--s3); }
+.result-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); gap: var(--s3); margin-bottom: var(--s3); }
 .result-card { padding: var(--s3); border-radius: var(--r-card); border: var(--line); background: var(--paper); color: var(--ink); }
 .result-card h3 { display: flex; align-items: center; gap: var(--s1); margin: 0 0 var(--s1); font-size: 1.0625rem; font-weight: 700; color: var(--indigo); }
 .result-card p { margin: 0; font-size: 1.125rem; white-space: pre-wrap; }

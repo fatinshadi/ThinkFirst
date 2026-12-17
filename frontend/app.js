@@ -157,7 +157,7 @@ const PROMPT_LABELS = ["Core Claim Check", "Counterargument and Blind Spot", "Ev
 const PROMPT_ICONS = ["i-target", "i-swap", "i-search"];
 const VIEW_STEP = { topic: 1, scaffold: 1, draft: 2, coach: 3, stress: 4 };
 // defenses: the student's own answers to defense questions this session ({ question, answer }), sent with re-tests.
-const state = { scaffold: "", prompts: [], history: [], attempts: [], defenses: [], stressing: false, scaffolding: false, defending: false, weaking: false };
+const state = { scaffold: "", prompts: [], history: [], coachDraft: null, attempts: [], defenses: [], stressing: false, scaffolding: false, defending: false, weaking: false };
 const MAX_DEFENSES = 3;
 
 // ---------- helpers ----------
@@ -624,15 +624,19 @@ async function send() {
   busy(btn, true, "Sending");
   setChatBusy(true);
   const typing = addTyping();
+  const draftNow = $("draft").value;
   try {
     const reply = await api({
       action: "coach",
       ...ctx(),
       scaffold: state.scaffold,
-      draft: $("draft").value,
+      draft: draftNow,
+      // The draft at the previous coach message, so the coach can tell what the student changed.
+      ...(state.coachDraft != null && { draftBefore: state.coachDraft }),
       messages: state.history,
     });
     typing.remove();
+    state.coachDraft = draftNow;
     state.history.push({ role: "assistant", text: reply });
     addMsg("coach", reply);
   } catch (err) {
@@ -1390,6 +1394,7 @@ $("new-session").addEventListener("click", () => {
   state.scaffold = "";
   state.prompts = [];
   state.history = [];
+  state.coachDraft = null;
   state.attempts = [];
   state.defenses = [];
   state.lastResult = null;

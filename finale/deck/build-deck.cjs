@@ -13,7 +13,7 @@ const LIVE_URL = "d1dpg39tlb7ks8.cloudfront.net";
 const ROUND1_IMAGE = path.join(ROOT, "pitch-deck", "CA26_She++_UNIMAS_UI.png"); // unchanged Round 1 image (Before side)
 
 // User-test numbers: fill in after 16:00 (leave null to show an [ADD] box).
-const USER_TEST = { tried: 4, testers: 3, raised: 3, avgBefore: "4.7", avgAfter: "5.7", quote: "ThinkFirst AI has strong potential as an educational tool. I will give 9/10.", quoteWho: "Year 1 degree student, user test, 17 Dec 2026" };
+const USER_TEST = { tried: 5, testers: 4, raised: 3, avgBefore: "4.0", avgAfter: "4.8", quote: "ThinkFirst AI has strong potential as an educational tool. I will give 9/10.", quoteWho: "Year 1 degree student, user test, 17 Dec 2026" };
 
 const C = { ink: "12303A", ink2: "3F5B63", paper: "F6FBF9", white: "FFFFFF", mint: "CDEFE3", indigo: "2B2194", apricot: "FFB347", lilac: "CFC6FF", yellow: "FFD95A", teal: "3CC8A0", coral: "FF8A70" };
 const HEAD = "Segoe UI Black";
@@ -108,8 +108,8 @@ function todo(s, text, x, y, w, h) {
   const s = slide(
     "0:45-1:30 (target 45 s, not a hard stop; 6:00 total is the only hard limit) · Speaker: Cyristal · B1, B2.\n" +
       "Format from the organiser (AWS group chat, 17 Dec 13:50): one short sentence per change, 'We learned X. We fixed it with Y. Result: A to B.' Say the numbers out loud. Show the best change live, the other two in one line each.\n" +
-      "Say: \"This is ThinkFirst as we submitted it in Round 1. We made three changes. One: we learned a score alone gave students nothing to do, so we built Defend and Improve. Result: a draft went from 3 to 6 out of 10, and all 3 testers who re-tested raised their score. Two: our guardrail also blocked essays about AI, so it now checks only the student's request. Essays about AI went from blocked to coached. Three: testers said words like Socratic and Steelman were too hard, so we renamed them. Jargon labels went from 4 to 0. Let me show you the first one live.\"\n" +
-      "Sources: docs/improvement-measure.md (3/10 to 6/10; guardrail v3 verified live 12:41), finale/user-test/summary.md (3 of 3), commits e01244b and cb5b83a (4 labels renamed). Left image: Round 1 submission image, unchanged."
+      "Say: \"This is ThinkFirst as we submitted it in Round 1. We made three changes. One: we learned a score alone gave students nothing to do, so we built Defend and Improve. Result: a draft went from 3 to 6 out of 10, and 3 of the 4 testers who re-tested raised their score. Two: our guardrail also blocked essays about AI, so it now checks only the student's request. Essays about AI went from blocked to coached. Three: testers said words like Socratic and Steelman were too hard, so we renamed them. Jargon labels went from 4 to 0. Let me show you the first one live.\"\n" +
+      "Sources: docs/improvement-measure.md (3/10 to 6/10; guardrail v3 verified live 12:41), finale/user-test/summary.md (3 of 4), commits e01244b and cb5b83a (4 labels renamed). Left image: Round 1 submission image, unchanged."
   );
   headline(s, "Since Round 1: a loop students finish, a fairer guardrail, plainer words.", "Before and After");
   s.addText("Round 1, as submitted", { x: 0.8, y: 1.8, w: 4.6, h: 0.35, fontFace: BODY, fontSize: 13, bold: true, color: C.ink2 });
@@ -119,7 +119,7 @@ function todo(s, text, x, y, w, h) {
   const cell = (x, fill, bold) => ({ text: x, options: { fill: { color: fill }, bold: !!bold } });
   const rows = [
     [hd("Change"), hd("We learned"), hd("We fixed it with"), hd("Result")],
-    [cell("1 Defend and Improve (live)", C.yellow, true), cell("A score alone gave students nothing to do", C.yellow), cell("Defend → weak spots → revise → re-test", C.yellow), res("3/10 → 6/10\n3 of 3 testers improved", C.yellow)],
+    [cell("1 Defend and Improve (live)", C.yellow, true), cell("A score alone gave students nothing to do", C.yellow), cell("Defend → weak spots → revise → re-test", C.yellow), res("3/10 → 6/10\n3 of 4 testers improved", C.yellow)],
     [cell("2 Fairer guardrail", C.white, true), cell("It also blocked essays about AI", C.white), cell("The no-essay rule checks only the student's request", C.white), res("Essays about AI: blocked → coached", C.white)],
     [cell("3 Plain words", C.white, true), cell("Testers found \"Socratic\" and \"Steelman\" too hard", C.white), cell("Thinking coach, Strongest objection, Thinking questions", C.white), res("Jargon words: 4 → 0", C.white)],
   ];
@@ -220,10 +220,10 @@ function todo(s, text, x, y, w, h) {
   const known = t.testers != null && t.raised != null;
   const s = slide(
     "5:00-5:25 · Speaker: Cyristal · C1 (number or user story), B3.\n" +
-      "Say: \"" + (known ? `Today ${t.tried} students tried ThinkFirst on the live app. ${t.testers} of them revised and re-tested, and all ${t.raised} raised their score, from ${t.avgBefore} to ${t.avgAfter} on average. One gave it 9 out of 10.` : "[ADD the user-test sentence after 16:00]") + " In our own test a four-sentence opinion went from 3 to 6. And when a stronger draft got longer but still dodged the hardest objection, it stayed at 6. Writing more is not enough; you have to answer the objection.\"\n" +
+      "Say: \"" + (known ? `Today ${t.tried} students tried ThinkFirst on the live app. ${t.testers} of them revised and re-tested, and ${t.raised} raised their score, from ${t.avgBefore} to ${t.avgAfter} on average. The fourth told us the coach said their draft had not changed after they revised it. That was a real bug, and we fixed it the same afternoon. One tester gave it 9 out of 10.` : "[ADD the user-test sentence after 16:00]") + " In our own test a four-sentence opinion went from 3 to 6. And when a stronger draft got longer but still dodged the hardest objection, it stayed at 6. Writing more is not enough; you have to answer the objection.\"\n" +
       "Sources: finale/user-test/ (after 16:00), docs/improvement-measure.md."
   );
-  headline(s, known ? `All ${t.testers} students who revised and re-tested raised their score.` : "In our tests, scores rose when the draft answered the objection, not when it got longer.", "Proof");
+  headline(s, known ? `${t.raised} of ${t.testers} students who revised and re-tested raised their score.` : "In our tests, scores rose when the draft answered the objection, not when it got longer.", "Proof");
   if (known) {
     image(s, shot("8-before-after.png"), 0.8, 1.9, 6.4, 2.6);
     card(s, 7.6, 1.9, 5.0, 2.6, C.yellow);
