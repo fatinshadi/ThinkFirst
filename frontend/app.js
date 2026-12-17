@@ -478,7 +478,7 @@ async function generateScaffold() {
   $("topic").removeAttribute("aria-invalid");
   state.scaffolding = true;
   const btn = $("btn-scaffold");
-  busy(btn, true, "Building your scaffold...");
+  busy(btn, true, "Preparing your questions...");
   $("btn-example").disabled = true;
   try {
     state.scaffold = await api({ action: "scaffold", ...ctx() });
@@ -1170,7 +1170,7 @@ function saveTxt() {
   const name = fileBase() + ".txt";
   const out = [SUMMARY_TITLE, ...s.fields.map(([k, v]) => k + ": " + v)];
   if (s.prompts.length) {
-    out.push("", "Thinking scaffold prompts", "-------------------------");
+    out.push("", "Thinking questions", "------------------");
     s.prompts.forEach((p, i) => out.push(...toLines((i + 1) + ". " + p.label + ": " + p.q)));
   }
   out.push("", "My draft", "--------", ...toLines(s.draft));
@@ -1196,7 +1196,7 @@ function saveDoc() {
     "<h1>" + escapeHtml(SUMMARY_TITLE) + "</h1>" +
     s.fields.map(([k, v]) => "<p><b>" + escapeHtml(k) + ":</b> " + esc(v) + "</p>").join("") +
     (s.prompts.length
-      ? "<h2>Thinking scaffold prompts</h2>" +
+      ? "<h2>Thinking questions</h2>" +
         s.prompts.map((p, i) => "<p><b>" + (i + 1) + ". " + escapeHtml(p.label) + ":</b> " + esc(p.q) + "</p>").join("")
       : "") +
     "<h2>My draft</h2><p>" + esc(s.draft) + "</p>";
@@ -1231,7 +1231,7 @@ function savePdf() {
   add("h1", SUMMARY_TITLE);
   s.fields.forEach(([k, v]) => labelled(k, v));
   if (s.prompts.length) {
-    add("h2", "Thinking scaffold prompts");
+    add("h2", "Thinking questions");
     s.prompts.forEach((p, i) => labelled((i + 1) + ". " + p.label, p.q));
   }
   add("h2", "My draft");
