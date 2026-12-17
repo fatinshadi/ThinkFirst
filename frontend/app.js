@@ -239,7 +239,10 @@ const MSG = {
   empty: "The coach returned an empty answer. Please try again.",
   generic: "Something went wrong. Your text is safe. Please try again.",
 };
-const TIMEOUT_MS = 20000;
+// The backend answers within 24 s (two model attempts), so the browser waits a little longer than that.
+const TIMEOUT_MS = 27000;
+// A guardrail refusal is not a failure: the same text would be refused again, so no "Try again" button.
+const retryUnlessBlocked = (err, fn) => (err && err.blocked ? null : fn);
 
 function friendlyError(msg) {
   const e = new Error(msg);
@@ -280,7 +283,7 @@ async function api(body) {
   if (typeof data.text !== "string" || !data.text.trim()) throw friendlyError(MSG.empty);
   // A guardrail message is a normal reply in the chat. In the structured steps (scaffold, stress test, ...)
   // it is shown as a friendly note instead of being parsed as a result.
-  if (data.blocked === true && body.action !== "coach") throw friendlyError(data.text);
+  if (data.blocked === true && body.action !== "coach") throw Object.assign(friendlyError(data.text), { blocked: true });
   return data.text;
 }
 
@@ -466,6 +469,21 @@ function renderScaffold() {
   });
 }
 
+function resetForNewTopic() {
+  state.history = [];
+  state.coachDraft = null;
+  state.attempts = [];
+  state.defenses = [];
+  state.lastResult = null;
+  state.pending = null;
+  $("messages").textContent = "";
+  $("suggestions").hidden = false;
+  $("progress-strip").hidden = true;
+  $("fix-list").hidden = true;
+  $("fix-items").textContent = "";
+  resetFollowUps();
+}
+
 async function generateScaffold() {
   if (state.scaffolding) return; // no duplicate requests
   setError("err-topic");
@@ -483,10 +501,14 @@ async function generateScaffold() {
   try {
     state.scaffold = await api({ action: "scaffold", ...ctx() });
     state.prompts = parseScaffold(state.scaffold);
+    // A different topic starts fresh: the old chat, scores and defense answers belong to the old topic.
+    const topicNow = $("topic").value.trim();
+    if (state.topicUsed && state.topicUsed !== topicNow) resetForNewTopic();
+    state.topicUsed = topicNow;
     renderScaffold();
     show("scaffold");
   } catch (err) {
-    showError("err-topic", toMessage(err), generateScaffold);
+    showError("err-topic", toMessage(err), retryUnlessBlocked(err, generateScaffold));
   }
   busy(btn, false);
   $("btn-example").disabled = false;
@@ -975,7 +997,7 @@ async function checkAnswer() {
       if (state.defenses.length > MAX_DEFENSES) state.defenses.splice(0, state.defenses.length - MAX_DEFENSES);
     }
   } catch (err) {
-    if (state.lastResult === mine) showError("err-defend", toMessage(err), checkAnswer);
+    if (state.lastResult === mine) showError("err-defend", toMessage(err), retryUnlessBlocked(err, checkAnswer));
   }
   busy(btn, false);
   state.defending = false;
@@ -1087,7 +1109,7 @@ async function showWeak() {
     const text = await api({ action: "weakspots", ...ctx(), draft: mine.draft });
     if (state.lastResult === mine) mine.weakItems = renderWeak(text, mine.draft);
   } catch (err) {
-    if (state.lastResult === mine) showError("err-weak", toMessage(err), showWeak);
+    if (state.lastResult === mine) showError("err-weak", toMessage(err), retryUnlessBlocked(err, showWeak));
   }
   busy(btn, false);
   state.weaking = false;
@@ -1299,6 +1321,7 @@ async function runStress() {
   }
   state.stressing = true;
   state.lastResult = null;
+  $("fix-list").hidden = true; // the fix list belongs to the previous test; Revise rebuilds it from the new one
   $("save-status").textContent = "";
   show("stress");
   setError("err-stress");
@@ -1328,7 +1351,7 @@ async function runStress() {
       blockShortDraft(err.message);
       return;
     }
-    showError("err-stress", toMessage(err), runStress);
+    showError("err-stress", toMessage(err), retryUnlessBlocked(err, runStress));
   }
   $("stress-loading").hidden = true;
   busy($("rerun"), false);
@@ -1395,6 +1418,7 @@ $("new-session").addEventListener("click", () => {
   state.prompts = [];
   state.history = [];
   state.coachDraft = null;
+  state.topicUsed = "";
   state.attempts = [];
   state.defenses = [];
   state.lastResult = null;

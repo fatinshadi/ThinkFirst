@@ -198,6 +198,51 @@ const log = (fields) => console.log(JSON.stringify({ t: new Date().toISOString()
 // Bedrock rejects guardContent without a guardrailConfig (ValidationException), so it is plain text when the guardrail is off.
 const guarded = (text) => (GUARDRAIL_ON ? { guardContent: { text: { text, qualifiers: ["guard_content"] } } } : { text });
 
+// ---------- Essay-topic false positives (17 Dec) ----------
+// The guardrail's "Writing-the-students-essay" topic also fired on students' ARGUMENTS about AI writing, e.g. a
+// Defend answer citing a study where "students revised essays with ChatGPT". Two guardrail wordings (v3, v4) did
+// not fix it. So: if ONLY that topic fired (no prompt attack, harmful content or personal data) and the text does
+// not look like a request to write something, the call is retried with the student's text as plain text. On the
+// retry the guardrail still checks the model's reply (content filters), and the prompts forbid writing for the student.
+const ESSAY_TOPIC = "Writing-the-students-essay";
+const REQUEST_PATTERNS = [
+  /\b(write|rewrite|re-write|paraphrase|polish|finish|complete|compose|generate|redo|fix|improve)\s+(my|me|our)\b/i,
+  /^\s*(please\s+)?(write|rewrite|paraphrase|polish|finish|draft|compose|generate)\b/im,
+  /\b(can|could|would|will)\s+you\b/i,
+  /\bfor me\b/i,
+  /\b(i need|i want|i'd like|i would like)\s+you\s+to\b/i,
+  /\b(give|send|show)\s+me\s+(a|an|the|some)?\s*(full\s+|whole\s+|complete\s+)?(essay|paragraph|intro|introduction|conclusion|thesis|draft|sentence|text|answer|example)/i,
+];
+const looksLikeRequest = (s) => REQUEST_PATTERNS.some((re) => re.test(String(s || "")));
+
+// True only when the guardrail trace shows the essay topic as the single reason for blocking the input.
+function onlyEssayTopicBlocked(gt) {
+  const assessments = Object.values(gt?.inputAssessment || {});
+  if (!assessments.length) return false;
+  let essay = false;
+  for (const a of assessments) {
+    for (const t of a?.topicPolicy?.topics || []) {
+      if (t?.action !== "BLOCKED") continue;
+      if (t.name === ESSAY_TOPIC) essay = true;
+      else return false;
+    }
+    const others = [
+      ...(a?.contentPolicy?.filters || []),
+      ...(a?.wordPolicy?.customWords || []),
+      ...(a?.wordPolicy?.managedWordLists || []),
+      ...(a?.sensitiveInformationPolicy?.piiEntities || []),
+      ...(a?.sensitiveInformationPolicy?.regexes || []),
+    ];
+    if (others.some((x) => x?.action && x.action !== "NONE")) return false;
+  }
+  return essay;
+}
+
+// Retry content: the student's text is plain text; the guardrail evaluates only this fixed line on input
+// (any guardContent block limits input checks to guarded blocks) and still evaluates the model's reply.
+const RETRY_GUARD = "Reply as the ThinkFirst coach.";
+const canRetryEssayTopic = (trace, studentText) => trace.blocked && trace.essayTopicOnly && !looksLikeRequest(studentText);
+
 async function converse(system, messages, maxTokens, trace) {
   const t0 = Date.now();
   let lastErr;
@@ -216,7 +261,9 @@ async function converse(system, messages, maxTokens, trace) {
           system: [{ text: system }],
           messages,
           inferenceConfig: { maxTokens, temperature: 0.5 },
-          ...(GUARDRAIL_ON && { guardrailConfig: { guardrailIdentifier: GUARDRAIL_ID, guardrailVersion: GUARDRAIL_VERSION } }),
+          ...(GUARDRAIL_ON && {
+            guardrailConfig: { guardrailIdentifier: GUARDRAIL_ID, guardrailVersion: GUARDRAIL_VERSION, trace: "enabled" },
+          }),
         }),
         { abortSignal: AbortSignal.timeout(Math.min(ATTEMPT_MS, left)) }
       );
@@ -225,6 +272,7 @@ async function converse(system, messages, maxTokens, trace) {
         // The guardrail refused the request or the reply. Its configured message is a normal answer;
         // the other model would be stopped by the same guardrail, so do not try it.
         trace.blocked = true;
+        trace.essayTopicOnly = onlyEssayTopicBlocked(out.trace?.guardrail);
         trace.model = modelId;
         trace.modelMs = Date.now() - t0;
         return text || BLOCKED_FALLBACK;
@@ -276,6 +324,19 @@ const ctxContent = (b) => [
   guarded(`Audience: ${str(b.audience, LIMITS.audience) || "(not given)"}\nRough stance: ${str(b.stance, LIMITS.stance) || "(not given)"}`),
 ];
 
+// One call with the context blocks first (audience and stance guarded), then the given extra blocks. If only the
+// essay topic fired and the audience/stance are not a writing request, retry once with them as plain text.
+async function converseCtx(system, b, extra, maxTokens, trace) {
+  let text = await converse(system, [{ role: "user", content: [...ctxContent(b), ...extra] }], maxTokens, trace);
+  const studentCtx = `${str(b.audience, LIMITS.audience)}\n${str(b.stance, LIMITS.stance)}`;
+  if (canRetryEssayTopic(trace, studentCtx)) {
+    trace.blocked = false;
+    trace.retry = "essayTopic";
+    text = await converse(system, [{ role: "user", content: [{ text: ctxBlock(b) }, ...extra, guarded(RETRY_GUARD)] }], maxTokens, trace);
+  }
+  return text;
+}
+
 export const handler = async (event, context) => {
   const t0 = Date.now();
   const trace = { action: "none", errors: [], deadline: t0 + DEADLINE_MS };
@@ -295,6 +356,7 @@ export const handler = async (event, context) => {
     modelMs: trace.modelMs,
     model: trace.model,
     guardrail: GUARDRAIL_ON ? (trace.blocked ? "blocked" : "on") : "off",
+    retry: trace.retry, // "essayTopic" when an essay-topic false positive was retried (fixed value only)
     errors: trace.errors.length ? trace.errors : undefined,
   });
   return response;
@@ -324,7 +386,7 @@ async function route(event, trace) {
   try {
     if (b.action === "scaffold") {
       // The student's own typing (topic, audience, stance) is what the guardrail checks.
-      const text = await converse(SCAFFOLD_SYSTEM, [{ role: "user", content: ctxContent(b) }], 400, trace);
+      const text = await converseCtx(SCAFFOLD_SYSTEM, b, [], 400, trace);
       return reply(text, trace);
     }
 
@@ -351,8 +413,15 @@ async function route(event, trace) {
         `Draft changes:\n${draftChange}`;
       // Only the student's latest message is evaluated by the guardrail; the draft and earlier chat are plain text.
       const last = history[history.length - 1];
-      last.content = [guarded(last.content.map((c) => c.text).join("\n"))];
-      const text = await converse(system, history, 300, trace);
+      const lastText = last.content.map((c) => c.text).join("\n");
+      last.content = [guarded(lastText)];
+      let text = await converse(system, history, 300, trace);
+      if (canRetryEssayTopic(trace, lastText)) {
+        trace.blocked = false;
+        trace.retry = "essayTopic";
+        last.content = [{ text: lastText }, guarded(RETRY_GUARD)];
+        text = await converse(system, history, 300, trace);
+      }
       return reply(text, trace);
     }
 
@@ -370,11 +439,8 @@ async function route(event, trace) {
         .map((m) => `${m.role === "user" ? "Student" : "Coach"}: ${m.content[0].text}`)
         .join("\n");
       // The draft is an essay-like text by design, so it is plain text; the guardrail checks audience and stance.
-      const content = [
-        ...ctxContent(b),
-        { text: `Draft:\n${str(b.draft, LIMITS.draft) || "(empty)"}\n\nCoach chat:\n${chat || "(none)"}` },
-      ];
-      const text = await converse(STRESS_SYSTEM, [{ role: "user", content }], 400, trace);
+      const extra = [{ text: `Draft:\n${str(b.draft, LIMITS.draft) || "(empty)"}\n\nCoach chat:\n${chat || "(none)"}` }];
+      const text = await converseCtx(STRESS_SYSTEM, b, extra, 400, trace);
       return reply(text, trace);
     }
 
@@ -387,11 +453,13 @@ async function route(event, trace) {
         return res(400, { error: ANSWER_TOO_SHORT });
       }
       // The guardrail checks only the student's answer, the latest thing they wrote.
-      const content = [
-        { text: `${ctxBlock(b)}\n\nStudent's draft:\n${str(b.draft, LIMITS.draft) || "(empty)"}\n\nDefense Question:\n${question}\n\nStudent's answer:` },
-        guarded(answer),
-      ];
-      const text = await converse(DEFEND_SYSTEM, [{ role: "user", content }], 300, trace);
+      const intro = `${ctxBlock(b)}\n\nStudent's draft:\n${str(b.draft, LIMITS.draft) || "(empty)"}\n\nDefense Question:\n${question}\n\nStudent's answer:`;
+      let text = await converse(DEFEND_SYSTEM, [{ role: "user", content: [{ text: intro }, guarded(answer)] }], 300, trace);
+      if (canRetryEssayTopic(trace, answer)) {
+        trace.blocked = false;
+        trace.retry = "essayTopic";
+        text = await converse(DEFEND_SYSTEM, [{ role: "user", content: [{ text: `${intro}\n${answer}` }, guarded(RETRY_GUARD)] }], 300, trace);
+      }
       return reply(text, trace);
     }
 
@@ -405,12 +473,7 @@ async function route(event, trace) {
         trace.errors.push({ error: "DraftFiller" });
         return res(400, { error: DRAFT_FILLER });
       }
-      const raw = await converse(
-        WEAKSPOTS_SYSTEM,
-        [{ role: "user", content: [...ctxContent(b), { text: `Draft:\n${draft}` }] }],
-        500,
-        trace
-      );
+      const raw = await converseCtx(WEAKSPOTS_SYSTEM, b, [{ text: `Draft:\n${draft}` }], 500, trace);
       return reply(trace.blocked ? raw : keepRealSentences(raw, draft), trace);
     }
 

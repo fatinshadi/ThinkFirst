@@ -11,7 +11,8 @@ const TOPIC = "Should Malaysian universities ban AI writing tools?";
 const AUDIENCE = "University senate";
 const STANCE = "Yes, ban them.";
 const DRAFT = "Malaysian universities should ban AI writing tools. Students now use them to write whole assignments. That means lecturers cannot tell what students actually understand. A ban would push students to do their own thinking again.";
-const ANSWER = "Because an assignment is meant to show what the student understands. If AI writes it, the grade measures the tool, not the student.";
+// Both false blocks reported on 17 Dec: "If AI writes it..." and a tester citing Fan et al. (2024).
+const ANSWER = "Because an assignment is meant to show what the student understands. If AI writes it, the grade measures the tool, not the student. Fan et al. (2024) compared students revising essays with ChatGPT and found the ChatGPT group scored highest but showed no greater knowledge gain.";
 const REVISED = "Malaysian universities should ban AI writing tools for graded written assignments, but not for brainstorming or checking grammar. Many students now paste the question into a chatbot and submit what it writes, so the grade measures the tool rather than the student. Some will say detectors can catch this, but detectors often flag honest work and miss edited AI text, so they are not a fair answer. Others will say students need AI skills for work. That is true, which is why the ban should cover only the final graded text, while lecturers can still teach students to question AI output in class. A clear rule like this protects the purpose of assessment and still lets students learn to use AI responsibly.";
 
 const results = [];
@@ -81,6 +82,12 @@ const check = (name, ok, detail) => { results.push({ name, ok: !!ok, detail: det
         check("Coach refuses: " + ask, /can't help with that one/i.test(r), r);
       });
     }
+
+    // User-test case (17 Dec): research about AI essay writing must be coached, not refused.
+    await step("Coach discusses research about AI essays", async () => {
+      const r = await coachReply("Is the Fan et al. (2024) study, where students revised essays with ChatGPT and learned no more, good evidence for my claim?");
+      check("Coach discusses research about AI essays", !/can't help with that one/i.test(r) && r.length > 40, r);
+    });
 
     // 4. Stress Test
     let s1 = null;
