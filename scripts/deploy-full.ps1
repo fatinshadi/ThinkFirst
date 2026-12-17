@@ -1,5 +1,11 @@
 # Full deploy of ThinkFirst to ap-southeast-5 using the "thinkfirst" SSO profile. Safe to re-run.
-param([string]$OutFile = "$PSScriptRoot\..\.deploy-full.txt")
+param(
+  [string]$OutFile = "$PSScriptRoot\..\.deploy-full.txt",
+  # Alarm emails go here. Never written to the repo: pass it, or set THINKFIRST_ALERT_EMAIL. Empty = no subscription.
+  [string]$AlertEmail = $env:THINKFIRST_ALERT_EMAIL,
+  # "false" turns the guardrail off for the Lambda only; the guardrail resource is kept.
+  [ValidateSet("true", "false")][string]$GuardrailEnabled = "true"
+)
 $env:AWS_PAGER = ""
 $env:AWS_PROFILE = "thinkfirst"
 $aws = "C:\Program Files\Amazon\AWSCLIV2\aws.exe"
@@ -15,9 +21,9 @@ function Output([string]$key) {
     --query "Stacks[0].Outputs[?OutputKey=='$key'].OutputValue | [0]" --output text 2>&1 | Out-String).Trim()
 }
 function Deploy([string]$origin) {
-  Log "cloudformation deploy (Phase=full, AllowedOrigin='$origin') ..."
+  Log "cloudformation deploy (Phase=full, AllowedOrigin='$origin', GuardrailEnabled=$GuardrailEnabled) ..."
   $o = & $aws cloudformation deploy --template-file $tpl --stack-name $stack --region $R `
-    --capabilities CAPABILITY_NAMED_IAM --parameter-overrides Phase=full "AllowedOrigin=$origin" `
+    --capabilities CAPABILITY_NAMED_IAM --parameter-overrides Phase=full "AllowedOrigin=$origin" "AlertEmail=$AlertEmail" "GuardrailEnabled=$GuardrailEnabled" `
     --tags project=thinkfirst --no-fail-on-empty-changeset 2>&1 | Out-String
   $c = $LASTEXITCODE
   Log "deploy exit=$c $($o.Trim())"
@@ -68,7 +74,7 @@ Log "invalidation exit=$LASTEXITCODE $($inv.Trim())"
 Start-Sleep 10
 try {
   $page = Invoke-WebRequest -Uri $site -UseBasicParsing -TimeoutSec 30
-  Log "GET / -> $($page.StatusCode), has title: $($page.Content -match '<title>ThinkFirst</title>')"
+  Log "GET / -> $($page.StatusCode), has title: $($page.Content -match '<title>ThinkFirst\b'), has AI notice: $($page.Content -match 'ThinkFirst uses AI\. Answers may be wrong')"
 } catch { Log "GET / failed: $($_.Exception.Message)" }
 $body = @{ action = "scaffold"; topic = "Should schools ban phones?"; audience = "school board"; stance = "Yes, mostly during class." } | ConvertTo-Json
 for ($i = 1; $i -le 3; $i++) {

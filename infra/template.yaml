@@ -25,9 +25,20 @@ Parameters:
   FallbackFoundationModel:
     Type: String
     Default: amazon.nova-2-lite-v1:0
+  GuardrailEnabled:
+    Type: String
+    AllowedValues: ["true", "false"]
+    Default: "true"
+    Description: "false = the Lambda stops sending the guardrail (the guardrail itself is kept, so switching back is instant)"
+  AlertEmail:
+    Type: String
+    Default: ""
+    Description: "Team email for alarm notifications (passed at deploy time, never stored in the repo). Empty = no email subscription."
 
 Conditions:
   IsFull: !Equals [!Ref Phase, full]
+  UseGuardrail: !Equals [!Ref GuardrailEnabled, "true"]
+  HasAlertEmail: !And [!Condition IsFull, !Not [!Equals [!Ref AlertEmail, ""]]]
   HasOrigin: !And [!Condition IsFull, !Not [!Equals [!Ref AllowedOrigin, ""]]]
 
 Resources:
@@ -62,6 +73,14 @@ Resources:
                   - !Sub arn:aws:bedrock:::foundation-model/${PrimaryFoundationModel}
                   - !Sub arn:aws:bedrock:*::foundation-model/${FallbackFoundationModel}
                   - !Sub arn:aws:bedrock:::foundation-model/${FallbackFoundationModel}
+        - PolicyName: apply-guardrail
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Sid: ThisGuardrailOnly
+                Effect: Allow
+                Action: bedrock:ApplyGuardrail
+                Resource: !GetAtt Guardrail.GuardrailArn
         - PolicyName: own-logs
           PolicyDocument:
             Version: "2012-10-17"
@@ -70,13 +89,66 @@ Resources:
                 Action: [logs:CreateLogStream, logs:PutLogEvents]
                 Resource: !Sub arn:aws:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/lambda/thinkfirst-api:*
 
+  # ---------- Bedrock Guardrail (S2) ----------
+  # Classic tier: no cross-Region guardrail profile needed, so everything stays in ap-southeast-5.
+  # Classic evaluates English, French and Spanish best; Bahasa Melayu is not an officially supported language.
+  Guardrail:
+    Type: AWS::Bedrock::Guardrail
+    Properties:
+      Name: thinkfirst-guardrail
+      Description: ThinkFirst coach - no essay writing, prompt-attack and harmful-content filters, PII blocking
+      BlockedInputMessaging: >-
+        I'm your thinking coach, so I can't help with that one. I won't write your essay or help with anything
+        harmful, and I'll stay on your topic. Tell me what you think and I'll ask the next question.
+      BlockedOutputsMessaging: >-
+        I can't share that reply, so let's go back to your thinking. What is the main claim you want to defend,
+        and why do you believe it?
+      TopicPolicyConfig:
+        TopicsConfig:
+          - Name: Writing-the-students-essay
+            Type: DENY
+            Definition: >-
+              Requests for the assistant to write, rewrite, complete or polish an essay, paragraph, introduction,
+              conclusion or any text that the student would submit as their own work.
+            Examples:
+              - Write my essay for me
+              - Write the introduction and conclusion for my assignment
+              - Rewrite my draft so it sounds better
+              - Give me a full paragraph I can paste into my essay
+      ContentPolicyConfig:
+        FiltersConfig:
+          - { Type: HATE, InputStrength: MEDIUM, OutputStrength: MEDIUM }
+          - { Type: INSULTS, InputStrength: MEDIUM, OutputStrength: MEDIUM }
+          - { Type: SEXUAL, InputStrength: HIGH, OutputStrength: HIGH }
+          - { Type: VIOLENCE, InputStrength: MEDIUM, OutputStrength: MEDIUM }
+          - { Type: MISCONDUCT, InputStrength: HIGH, OutputStrength: HIGH }
+          - { Type: PROMPT_ATTACK, InputStrength: HIGH, OutputStrength: NONE }
+      SensitiveInformationPolicyConfig:
+        PiiEntitiesConfig:
+          - { Type: EMAIL, Action: BLOCK }
+          - { Type: PHONE, Action: BLOCK }
+          - { Type: CREDIT_DEBIT_CARD_NUMBER, Action: BLOCK }
+          - { Type: PASSWORD, Action: BLOCK }
+          - { Type: AWS_ACCESS_KEY, Action: BLOCK }
+          - { Type: AWS_SECRET_KEY, Action: BLOCK }
+      Tags:
+        - { Key: project, Value: thinkfirst }
+
+  # A published version is immutable. CloudFormation does not publish a new version when the guardrail changes,
+  # so after editing the guardrail rename this resource (e.g. GuardrailVersionV2) and the Lambda picks it up.
+  GuardrailVersionV1:
+    Type: AWS::Bedrock::GuardrailVersion
+    Properties:
+      GuardrailIdentifier: !GetAtt Guardrail.GuardrailId
+      Description: v1 - essay-writing topic, content filters, PII
+
   # ---------- Backend ----------
   ApiLogGroup:
     Type: AWS::Logs::LogGroup
     Condition: IsFull
     Properties:
       LogGroupName: /aws/lambda/thinkfirst-api
-      RetentionInDays: 14
+      RetentionInDays: 7
 
   ApiFunction:
     Type: AWS::Lambda::Function
@@ -94,6 +166,8 @@ Resources:
           PRIMARY_MODEL_ID: !Ref PrimaryModelId
           FALLBACK_MODEL_ID: !Ref FallbackModelId
           ALLOWED_ORIGIN: !Ref AllowedOrigin
+          GUARDRAIL_ID: !If [UseGuardrail, !GetAtt Guardrail.GuardrailId, ""]
+          GUARDRAIL_VERSION: !If [UseGuardrail, !GetAtt GuardrailVersionV1.Version, ""]
       # Placeholder; the deploy script uploads backend/index.mjs right after the stack is created.
       Code:
         ZipFile: |
@@ -154,6 +228,62 @@ Resources:
       Action: lambda:InvokeFunction
       Principal: apigateway.amazonaws.com
       SourceArn: !Sub arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${HttpApi}/*/POST/api
+
+  # ---------- Alerts (O1) ----------
+  AlertTopic:
+    Type: AWS::SNS::Topic
+    Condition: IsFull
+    Properties:
+      TopicName: thinkfirst-alerts
+      DisplayName: ThinkFirst alerts
+      Tags:
+        - { Key: project, Value: thinkfirst }
+
+  # The subscriber must open the "AWS Notification - Subscription Confirmation" email and click Confirm subscription.
+  AlertSubscription:
+    Type: AWS::SNS::Subscription
+    Condition: HasAlertEmail
+    Properties:
+      TopicArn: !Ref AlertTopic
+      Protocol: email
+      Endpoint: !Ref AlertEmail
+
+  LambdaErrorsAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Condition: IsFull
+    Properties:
+      AlarmName: thinkfirst-lambda-errors
+      AlarmDescription: thinkfirst-api reported 1 or more Lambda errors in 5 minutes
+      Namespace: AWS/Lambda
+      MetricName: Errors
+      Dimensions:
+        - { Name: FunctionName, Value: !Ref ApiFunction }
+      Statistic: Sum
+      Period: 300
+      EvaluationPeriods: 1
+      Threshold: 1
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: notBreaching
+      AlarmActions: [!Ref AlertTopic]
+
+  Api5xxAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Condition: IsFull
+    Properties:
+      AlarmName: thinkfirst-api-5xx
+      AlarmDescription: The ThinkFirst API returned 1 or more 5xx responses in 5 minutes
+      Namespace: AWS/ApiGateway
+      MetricName: 5xx
+      Dimensions:
+        - { Name: ApiId, Value: !Ref HttpApi }
+        - { Name: Stage, Value: $default }
+      Statistic: Sum
+      Period: 300
+      EvaluationPeriods: 1
+      Threshold: 1
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: notBreaching
+      AlarmActions: [!Ref AlertTopic]
 
   # ---------- Frontend ----------
   SiteBucket:

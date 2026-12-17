@@ -271,9 +271,14 @@ async function api(body) {
   if (r.status === 400 && serverText === DRAFT_TOO_SHORT) throw friendlyError(DRAFT_TOO_SHORT);
   if (r.status === 400 && serverText === DRAFT_FILLER) throw friendlyError(DRAFT_FILLER);
   if (r.status === 400 && serverText === ANSWER_TOO_SHORT) throw friendlyError(ANSWER_TOO_SHORT);
+  // Fixed server wording for over-long input, e.g. "Draft is too long. The limit is 8000 characters."
+  if (r.status === 400 && /^[A-Za-z ]{3,20} is too long\. The limit is \d{1,5} characters\.$/.test(serverText)) throw friendlyError(serverText);
   if (r.status === 400 || r.status === 413) throw friendlyError(MSG.bad);
   if (!r.ok) throw friendlyError(MSG.unavailable);
   if (typeof data.text !== "string" || !data.text.trim()) throw friendlyError(MSG.empty);
+  // A guardrail message is a normal reply in the chat. In the structured steps (scaffold, stress test, ...)
+  // it is shown as a friendly note instead of being parsed as a result.
+  if (data.blocked === true && body.action !== "coach") throw friendlyError(data.text);
   return data.text;
 }
 
