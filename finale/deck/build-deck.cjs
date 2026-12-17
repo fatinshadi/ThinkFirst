@@ -82,20 +82,24 @@ function todo(s, text, x, y, w, h) {
 {
   const s = slide(
     "0:10-0:45 · Speaker: Fatin · C1 Why it matters.\n" +
-      "Say: \"When AI writes the essay, students do better on the assignment and worse on their own. In a study of about a thousand high-school students, those given plain GPT-4 scored 17% lower once it was taken away. A tutor with safeguards avoided most of that drop. Every year more than 400,000 Malaysian students sit SPM and write argument essays. That's who we built ThinkFirst for.\"\n" +
-      "Sources: Bastani et al., PNAS 2025 (doi 10.1073/pnas.2422633122). 413,299 SPM 2025 candidates: Ministry of Education via Newswav, Mar 2026. Lecturers: qualitative study at a Malaysian private university, IJRISS vol 9 issue 12 (2025), rsisinternational.org."
+      "Say: \"At UKM, a survey of 300 undergraduates found every single one had used an AI chatbot, and the more hours they used it, the more dependent they became. Two weeks ago, on 3 December, our Higher Education Ministry told Parliament that AI which replaces a student's thinking may count as academic misconduct, and asked universities to check that students can explain and defend their own work. The research backs this up: in a randomised study, students given plain GPT-4 scored 17% lower once it was taken away, but a tutor with safeguards avoided most of that drop. ThinkFirst is that safeguard, and it trains exactly what the ministry asked for: defending your own work.\"\n" +
+      "Notes: the UKM sample is Faculty of Medicine students (medicine, nursing, emergency medicine); say 'at UKM', not 'all Malaysian students'. The ministry statement is a written parliamentary reply, not a new law. Bastani is the only non-Malaysian number; it is kept because it is the causal experiment.\n" +
+      "Sources: Prevalence of AI chatbot usage and factors associated with AI dependency among medical faculty undergraduate students, Frontiers in Education 2026, doi 10.3389/feduc.2026.1750324 (UKM, n=300). Ministry of Higher Education written parliamentary replies dated 3 Dec 2026, reported 4 Dec 2026 ('Can students defend their own work?'). Bastani et al. (2025). Generative AI without guardrails can harm learning. PNAS 122(26), doi 10.1073/pnas.2422633122."
   );
-  headline(s, "When AI writes the essay, students learn less on their own.", "The problem");
-  card(s, 0.8, 1.9, 5.6, 4.7, C.white);
-  add(s, "17%", 1.1, 2.1, 5, 1.6, { head: true, size: 88, color: C.coral });
-  add(s, "lower grades once unrestricted GPT\u20114 was taken away", 1.1, 3.8, 5.1, 1.0, { size: 20, bold: true });
-  add(s, "A tutor with safeguards largely avoided the drop.\nBastani et al., PNAS 2025 · ~1,000 high-school students", 1.1, 4.9, 5.1, 1.4, { size: 14, color: C.ink2 });
-  card(s, 6.9, 1.9, 5.6, 4.7, C.mint);
-  add(s, "413,299", 7.2, 2.1, 5, 1.6, { head: true, size: 72, color: C.indigo });
-  add(s, "SPM candidates in 2025, all writing argument essays", 7.2, 3.8, 5.1, 1.0, { size: 20, bold: true });
-  add(s, "Malaysian lecturers already report less authentic writing and more made-up references from AI.", 7.2, 4.9, 5.1, 1.4, { size: 14, color: C.ink2 });
+  headline(s, "Malaysian students already lean on AI, and the ministry now wants them to defend their own work.", "The problem");
+  const facts = [
+    ["100%", C.indigo, "of 300 UKM undergraduates surveyed have used AI chatbots", "more weekly hours and more academic stress went with more dependency\nFrontiers in Education 2026 · UKM", C.white],
+    ["3 Dec", C.coral, "MOHE: AI that replaces a student's thinking may count as misconduct", "universities asked to check students can explain and defend their own work\nWritten parliamentary reply, 3 Dec 2026", C.mint],
+    ["17%", C.coral, "lower grades once unrestricted GPT\u20114 was taken away", "a tutor with safeguards largely avoided it\nBastani et al., PNAS 2025 · randomised, ~1,000 students", C.white],
+  ];
+  facts.forEach(([num, col, what, src, fill], i) => {
+    const x = 0.8 + i * 4.1;
+    card(s, x, 1.95, 3.8, 4.7, fill);
+    add(s, num, x + 0.25, 2.1, 3.4, 1.3, { head: true, size: num.length > 4 ? 48 : 60, color: col, valign: "middle" });
+    add(s, what, x + 0.25, 3.55, 3.35, 1.3, { size: 18, bold: true });
+    add(s, src, x + 0.25, 4.95, 3.35, 1.6, { size: 12, color: C.ink2 });
+  });
 }
-
 // 3. Before and After card (0:45-1:30, cut at 45 s)
 {
   const s = slide(
@@ -237,13 +241,13 @@ function todo(s, text, x, y, w, h) {
 {
   const s = slide(
     "5:25-5:45 · Speaker: Amanda · C2 (two plans with numbers).\n" +
-      "Say: \"One full loop costs about one US cent. So every SPM candidate in Malaysia could practise four essays a year for about fifteen thousand US dollars in total, about four cents per student. A lecturer with a class of thirty, one essay a week for a semester, pays about four dollars. And because it is serverless, growing only means raising the request limit.\"\n" +
-      "Estimate: ~4,600 input + ~900 output tokens per full loop (7 Bedrock calls) at Claude Haiku 4.5 list price USD 1 / 5 per million tokens = ~USD 0.009. 413,299 x 4 x 0.009 = ~USD 15,000 a year. 30 x 14 x 0.009 = ~USD 4. Sources: research.md."
+      "Say: \"One full loop costs about one US cent. A lecturer with a class of thirty, one essay a week for a whole semester, pays about four dollars. Scale that to every student in Malaysian higher education, about 1.2 million, practising four essays a year: roughly forty-three thousand US dollars, about four cents per student. And because it is serverless, growing only means raising the request limit.\"\n" +
+      "Estimate: ~4,600 input + ~900 output tokens per full loop (7 Bedrock calls) at Claude Haiku 4.5 list price USD 1 / 5 per million tokens = ~USD 0.009. 30 x 14 x 0.009 = ~USD 4. 1,200,000 x 4 x 0.009 = ~USD 43,000 a year. 1.2 million: students under the Ministry of Higher Education (MOHE minister's speech, Education World Forum 2022). Sources: research.md."
   );
-  headline(s, "About 1 US cent per full loop, so every SPM candidate could practise four essays a year.", "Can grow");
+  headline(s, "About 1 US cent per full loop: a whole class for a semester costs about USD 4.", "Can grow");
   const plans = [
-    ["Plan 1 · Secondary schools", "413,299 SPM candidates × 4 essays a year", "≈ USD 15,000 a year\n≈ USD 0.04 per student"],
-    ["Plan 2 · University classes", "A class of 30, one essay a week, 14-week semester", "≈ USD 4 per class\nper semester"],
+    ["Plan 1 · University classes", "A class of 30, one essay a week, 14-week semester", "≈ USD 4 per class\nper semester"],
+    ["Plan 2 · Nationwide", "~1.2 million higher-education students × 4 essays a year", "≈ USD 43,000 a year\n≈ USD 0.04 per student"],
     ["Plan 3 · Teachers", "Students hand in the thinking record: score progress, defense answers, weak spots", "Proof of the student's own thinking"],
   ];
   plans.forEach(([t, who, cost], i) => {
