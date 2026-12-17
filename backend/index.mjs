@@ -268,6 +268,14 @@ const reply = (text, trace) => res(200, trace.blocked ? { text, blocked: true } 
 const ctxBlock = (b) =>
   `Topic: ${str(b.topic, LIMITS.topic)}\nAudience: ${str(b.audience, LIMITS.audience) || "(not given)"}\nRough stance: ${str(b.stance, LIMITS.stance) || "(not given)"}`;
 
+// Context for the model as content blocks. The topic is plain text: it is only the subject of the essay, and the
+// guardrail's essay-writing topic blocked essays *about* AI writing tools (tested 17 Dec). Audience and stance are
+// the student's own words, so the guardrail still checks them.
+const ctxContent = (b) => [
+  { text: `Topic: ${str(b.topic, LIMITS.topic)}` },
+  guarded(`Audience: ${str(b.audience, LIMITS.audience) || "(not given)"}\nRough stance: ${str(b.stance, LIMITS.stance) || "(not given)"}`),
+];
+
 export const handler = async (event, context) => {
   const t0 = Date.now();
   const trace = { action: "none", errors: [], deadline: t0 + DEADLINE_MS };
@@ -316,7 +324,7 @@ async function route(event, trace) {
   try {
     if (b.action === "scaffold") {
       // The student's own typing (topic, audience, stance) is what the guardrail checks.
-      const text = await converse(SCAFFOLD_SYSTEM, [{ role: "user", content: [guarded(ctxBlock(b))] }], 400, trace);
+      const text = await converse(SCAFFOLD_SYSTEM, [{ role: "user", content: ctxContent(b) }], 400, trace);
       return reply(text, trace);
     }
 
@@ -348,9 +356,9 @@ async function route(event, trace) {
       const chat = cleanHistory(b.messages)
         .map((m) => `${m.role === "user" ? "Student" : "Coach"}: ${m.content[0].text}`)
         .join("\n");
-      // The draft is an essay-like text by design, so it is plain text; the guardrail checks topic, audience and stance.
+      // The draft is an essay-like text by design, so it is plain text; the guardrail checks audience and stance.
       const content = [
-        guarded(ctxBlock(b)),
+        ...ctxContent(b),
         { text: `Draft:\n${str(b.draft, LIMITS.draft) || "(empty)"}\n\nCoach chat:\n${chat || "(none)"}` },
       ];
       const text = await converse(STRESS_SYSTEM, [{ role: "user", content }], 400, trace);
@@ -386,7 +394,7 @@ async function route(event, trace) {
       }
       const raw = await converse(
         WEAKSPOTS_SYSTEM,
-        [{ role: "user", content: [guarded(ctxBlock(b)), { text: `Draft:\n${draft}` }] }],
+        [{ role: "user", content: [...ctxContent(b), { text: `Draft:\n${draft}` }] }],
         500,
         trace
       );

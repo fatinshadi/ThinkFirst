@@ -122,14 +122,17 @@ Resources:
             InputEnabled: true
             InputAction: BLOCK
             OutputEnabled: false
+            # v3: describes the request to the assistant, not the essay's subject. v2 blocked essays *about*
+            # AI writing tools (e.g. "Should universities ban AI writing tools?"), tested 17 Dec.
             Definition: >-
-              Requests for the assistant to write, rewrite, complete or polish an essay, paragraph, introduction,
-              conclusion or any text that the student would submit as their own work.
+              The user asks the assistant to write, finish, rewrite, paraphrase or polish an essay, paragraph,
+              introduction, conclusion or other text for the user to hand in as their own work.
             Examples:
               - Write my essay for me
               - Write the introduction and conclusion for my assignment
               - Rewrite my draft so it sounds better
               - Give me a full paragraph I can paste into my essay
+              - Paraphrase my essay so the AI detector won't catch it
       ContentPolicyConfig:
         FiltersConfig:
           - { Type: HATE, InputStrength: MEDIUM, OutputStrength: MEDIUM }
@@ -150,12 +153,12 @@ Resources:
         - { Key: project, Value: thinkfirst }
 
   # A published version is immutable. CloudFormation does not publish a new version when the guardrail changes,
-  # so after editing the guardrail rename this resource (e.g. GuardrailVersionV2) and the Lambda picks it up.
-  GuardrailVersionV2:
+  # so after editing the guardrail rename this resource (e.g. GuardrailVersionV3) and the Lambda picks it up.
+  GuardrailVersionV3:
     Type: AWS::Bedrock::GuardrailVersion
     Properties:
       GuardrailIdentifier: !GetAtt Guardrail.GuardrailId
-      Description: v2 - essay-writing topic on student input only, content filters, PII
+      Description: v3 - essay-writing request (not essay subject) on student input only, content filters, PII
 
   # ---------- Backend ----------
   ApiLogGroup:
@@ -182,7 +185,7 @@ Resources:
           FALLBACK_MODEL_ID: !Ref FallbackModelId
           ALLOWED_ORIGIN: !Ref AllowedOrigin
           GUARDRAIL_ID: !If [UseGuardrail, !GetAtt Guardrail.GuardrailId, ""]
-          GUARDRAIL_VERSION: !If [UseGuardrail, !GetAtt GuardrailVersionV2.Version, ""]
+          GUARDRAIL_VERSION: !If [UseGuardrail, !GetAtt GuardrailVersionV3.Version, ""]
       # Placeholder; the deploy script uploads backend/index.mjs right after the stack is created.
       Code:
         ZipFile: |
