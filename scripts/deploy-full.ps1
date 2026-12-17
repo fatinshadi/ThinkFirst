@@ -3,6 +3,8 @@ param(
   [string]$OutFile = "$PSScriptRoot\..\.deploy-full.txt",
   # Alarm emails go here. Never written to the repo: pass it, or set THINKFIRST_ALERT_EMAIL. Empty = no subscription.
   [string]$AlertEmail = $env:THINKFIRST_ALERT_EMAIL,
+  [string]$AlertEmail2 = $env:THINKFIRST_ALERT_EMAIL2,
+  [string]$AlertEmail3 = $env:THINKFIRST_ALERT_EMAIL3,
   # "false" turns the guardrail off for the Lambda only; the guardrail resource is kept.
   [ValidateSet("true", "false")][string]$GuardrailEnabled = "true"
 )
@@ -23,7 +25,7 @@ function Output([string]$key) {
 function Deploy([string]$origin) {
   Log "cloudformation deploy (Phase=full, AllowedOrigin='$origin', GuardrailEnabled=$GuardrailEnabled) ..."
   $o = & $aws cloudformation deploy --template-file $tpl --stack-name $stack --region $R `
-    --capabilities CAPABILITY_NAMED_IAM --parameter-overrides Phase=full "AllowedOrigin=$origin" "AlertEmail=$AlertEmail" "GuardrailEnabled=$GuardrailEnabled" `
+    --capabilities CAPABILITY_NAMED_IAM --parameter-overrides Phase=full "AllowedOrigin=$origin" "AlertEmail=$AlertEmail" "AlertEmail2=$AlertEmail2" "AlertEmail3=$AlertEmail3" "GuardrailEnabled=$GuardrailEnabled" `
     --tags project=thinkfirst --no-fail-on-empty-changeset 2>&1 | Out-String
   $c = $LASTEXITCODE
   Log "deploy exit=$c $($o.Trim())"

@@ -33,12 +33,22 @@ Parameters:
   AlertEmail:
     Type: String
     Default: ""
-    Description: "Team email for alarm notifications (passed at deploy time, never stored in the repo). Empty = no email subscription."
+    Description: "Team email for alarm and budget alerts (passed at deploy time, never stored in the repo). Empty = no email subscription."
+  AlertEmail2:
+    Type: String
+    Default: ""
+    Description: "Optional second team email (deploy time only)"
+  AlertEmail3:
+    Type: String
+    Default: ""
+    Description: "Optional third team email (deploy time only)"
 
 Conditions:
   IsFull: !Equals [!Ref Phase, full]
   UseGuardrail: !Equals [!Ref GuardrailEnabled, "true"]
   HasAlertEmail: !And [!Condition IsFull, !Not [!Equals [!Ref AlertEmail, ""]]]
+  HasAlertEmail2: !And [!Condition IsFull, !Not [!Equals [!Ref AlertEmail2, ""]]]
+  HasAlertEmail3: !And [!Condition IsFull, !Not [!Equals [!Ref AlertEmail3, ""]]]
   HasOrigin: !And [!Condition IsFull, !Not [!Equals [!Ref AllowedOrigin, ""]]]
 
 Resources:
@@ -247,6 +257,25 @@ Resources:
       TopicArn: !Ref AlertTopic
       Protocol: email
       Endpoint: !Ref AlertEmail
+
+  AlertSubscription2:
+    Type: AWS::SNS::Subscription
+    Condition: HasAlertEmail2
+    Properties:
+      TopicArn: !Ref AlertTopic
+      Protocol: email
+      Endpoint: !Ref AlertEmail2
+
+  AlertSubscription3:
+    Type: AWS::SNS::Subscription
+    Condition: HasAlertEmail3
+    Properties:
+      TopicArn: !Ref AlertTopic
+      Protocol: email
+      Endpoint: !Ref AlertEmail3
+
+  # Budget (C1): AWS::Budgets::Budget is not available to CloudFormation in ap-southeast-5,
+  # so the budget is created by scripts/create-budget.ps1 instead.
 
   LambdaErrorsAlarm:
     Type: AWS::CloudWatch::Alarm
