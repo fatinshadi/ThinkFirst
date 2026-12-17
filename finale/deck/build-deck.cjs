@@ -13,7 +13,7 @@ const LIVE_URL = "d1dpg39tlb7ks8.cloudfront.net";
 const ROUND1_IMAGE = path.join(ROOT, "pitch-deck", "CA26_She++_UNIMAS_UI.png"); // unchanged Round 1 image (Before side)
 
 // User-test numbers: fill in after 16:00 (leave null to show an [ADD] box).
-const USER_TEST = { testers: null, raised: null, avgBefore: null, avgAfter: null, quote: null, quoteWho: null };
+const USER_TEST = { tried: 4, testers: 3, raised: 3, avgBefore: "4.7", avgAfter: "5.7", quote: "ThinkFirst AI has strong potential as an educational tool. I will give 9/10.", quoteWho: "Year 1 degree student, user test, 17 Dec 2026" };
 
 const C = { ink: "12303A", ink2: "3F5B63", paper: "F6FBF9", white: "FFFFFF", mint: "CDEFE3", indigo: "2B2194", apricot: "FFB347", lilac: "CFC6FF", yellow: "FFD95A", teal: "3CC8A0", coral: "FF8A70" };
 const HEAD = "Segoe UI Black";
@@ -216,14 +216,16 @@ function todo(s, text, x, y, w, h) {
   const known = t.testers != null && t.raised != null;
   const s = slide(
     "5:00-5:25 · Speaker: Cyristal · C1 (number or user story), B3.\n" +
-      "Say: \"" + (known ? `Today ${t.testers} students tried the loop on the live app, and ${t.raised} raised their score.` : "[ADD the user-test sentence after 16:00]") + " In our own test a four-sentence opinion went from 3 to 6. And when a stronger draft got longer but still dodged the hardest objection, it stayed at 6. Writing more is not enough; you have to answer the objection.\"\n" +
+      "Say: \"" + (known ? `Today ${t.tried} students tried ThinkFirst on the live app. ${t.testers} of them revised and re-tested, and all ${t.raised} raised their score, from ${t.avgBefore} to ${t.avgAfter} on average. One gave it 9 out of 10.` : "[ADD the user-test sentence after 16:00]") + " In our own test a four-sentence opinion went from 3 to 6. And when a stronger draft got longer but still dodged the hardest objection, it stayed at 6. Writing more is not enough; you have to answer the objection.\"\n" +
       "Sources: finale/user-test/ (after 16:00), docs/improvement-measure.md."
   );
-  headline(s, known ? `${t.raised} of ${t.testers} students raised their score after defending and revising.` : "In our tests, scores rose when the draft answered the objection, not when it got longer.", "Proof");
+  headline(s, known ? `All ${t.testers} students who revised and re-tested raised their score.` : "In our tests, scores rose when the draft answered the objection, not when it got longer.", "Proof");
   if (known) {
     image(s, shot("8-before-after.png"), 0.8, 1.9, 6.4, 2.6);
     card(s, 7.6, 1.9, 5.0, 2.6, C.yellow);
-    add(s, `${t.testers} students\n${t.raised} improved` + (t.avgBefore != null ? `\naverage ${t.avgBefore} → ${t.avgAfter}` : ""), 7.8, 2.0, 4.6, 2.4, { head: true, size: 26 });
+    add(s, `${t.raised} of ${t.testers} improved`, 7.8, 2.05, 4.6, 0.8, { head: true, size: 32, color: C.indigo });
+    add(s, `average ${t.avgBefore} → ${t.avgAfter} out of 10`, 7.8, 2.85, 4.6, 0.6, { size: 20, bold: true });
+    add(s, `${t.tried} students tried the live app today; ${t.testers} revised and re-tested`, 7.8, 3.5, 4.6, 0.8, { size: 13, color: C.ink2 });
     card(s, 0.8, 4.8, 5.6, 1.85, C.white);
     add(s, "3/10 → 6/10", 1.0, 4.9, 5.2, 0.8, { head: true, size: 30, color: C.indigo });
     add(s, "A 4-sentence opinion, after one revision using only the app's questions", 1.0, 5.65, 5.2, 0.9, { size: 14 });
