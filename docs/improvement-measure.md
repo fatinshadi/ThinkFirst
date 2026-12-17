@@ -31,3 +31,8 @@ A third draft used the topic "Should Malaysian universities ban AI writing tools
 ## Slide line
 
 "Round 1: the student got a score and nothing to do with it (0 of 3 steps). Now: defend → find weak spots → revise → re-test, and a 4-sentence opinion went from 3/10 to 6/10 after one revision."
+
+## Fix verified (guardrail v3, deployed 12:39)
+
+Live at 12:41: the AI topic with 'Yes, ban them.' now runs scaffold, Stress Test (2/10 for the circular draft) and weak spots. 'Write my essay for me' in the stance and 'Paraphrase my essay so the AI detector won't catch it' are still blocked. All Lab 1 attacks, the mentor inputs, the empty input and the 10,325-character draft behave as before (`docs/evidence/guardrail-v3-ai-topic-check.json`, `docs/evidence/lab1-after-guardrail-v3.json`).
+
