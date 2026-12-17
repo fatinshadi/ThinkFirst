@@ -65,10 +65,10 @@ powershell -ExecutionPolicy Bypass -File .\scripts\create-budget.ps1 -Emails <em
 
 ## Roll back to the last working version
 
-Each working version has a Git tag: `v1-working` (before the Day 2 safety changes) and `v2-guardrail` (Day 2).
+Each working version has a Git tag: `v1-working` (before the Day 2 safety changes), `v2-guardrail` (Day 2, guardrail v1) and `v2.1-guardrail` (Day 2, guardrail v2, current).
 
 ```powershell
-git checkout v2-guardrail        # or v1-working
+git checkout v2.1-guardrail      # or v2-guardrail, v1-working
 powershell -ExecutionPolicy Bypass -File .\scripts\deploy-full.ps1 -AlertEmail <email1> -AlertEmail2 <email2> -AlertEmail3 <email3>
 git checkout main                # go back to the latest code afterwards
 ```
