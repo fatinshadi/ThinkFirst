@@ -220,26 +220,33 @@ function todo(s, text, x, y, w, h) {
       "Sources: finale/user-test/ (after 16:00), docs/improvement-measure.md."
   );
   headline(s, known ? `${t.raised} of ${t.testers} students raised their score after defending and revising.` : "In our tests, scores rose when the draft answered the objection, not when it got longer.", "Proof");
-  image(s, shot("8-before-after.png"), 0.8, 1.9, 6.4, 2.6);
   if (known) {
+    image(s, shot("8-before-after.png"), 0.8, 1.9, 6.4, 2.6);
     card(s, 7.6, 1.9, 5.0, 2.6, C.yellow);
     add(s, `${t.testers} students\n${t.raised} improved` + (t.avgBefore != null ? `\naverage ${t.avgBefore} → ${t.avgAfter}` : ""), 7.8, 2.0, 4.6, 2.4, { head: true, size: 26 });
+    card(s, 0.8, 4.8, 5.6, 1.85, C.white);
+    add(s, "3/10 → 6/10", 1.0, 4.9, 5.2, 0.8, { head: true, size: 30, color: C.indigo });
+    add(s, "A 4-sentence opinion, after one revision using only the app's questions", 1.0, 5.65, 5.2, 0.9, { size: 14 });
+    card(s, 6.8, 4.8, 5.8, 1.85, C.white);
+    if (t.quote) {
+      add(s, "\u201C" + t.quote + "\u201D", 7.0, 4.9, 5.4, 1.2, { size: 16, bold: true });
+      add(s, t.quoteWho || "", 7.0, 6.1, 5.4, 0.45, { size: 13, color: C.ink2 });
+    } else {
+      add(s, "6/10 → 6/10", 7.0, 4.9, 5.4, 0.8, { head: true, size: 30, color: C.indigo });
+      add(s, "A longer draft that still dodged the hardest objection: the score stayed. Writing more is not enough.", 7.0, 5.65, 5.4, 0.9, { size: 14 });
+    }
   } else {
-    todo(s, "[ADD at 16:00: X students tried it today, Y raised their score, average A → B]", 7.6, 1.9, 5.0, 2.6);
-  }
-  card(s, 0.8, 4.8, 5.6, 1.85, C.white);
-  add(s, "3/10 → 6/10", 1.0, 4.9, 5.2, 0.8, { head: true, size: 30, color: C.indigo });
-  add(s, "A 4-sentence opinion, after one revision using only the app's questions", 1.0, 5.65, 5.2, 0.9, { size: 14 });
-  card(s, 6.8, 4.8, 5.8, 1.85, C.white);
-  if (t.quote) {
-    add(s, "\u201C" + t.quote + "\u201D", 7.0, 4.9, 5.4, 1.2, { size: 16, bold: true });
-    add(s, t.quoteWho || "", 7.0, 6.1, 5.4, 0.45, { size: 13, color: C.ink2 });
-  } else {
-    add(s, "6/10 → 6/10", 7.0, 4.9, 5.4, 0.8, { head: true, size: 30, color: C.indigo });
-    add(s, "A longer draft that still dodged the hardest objection: the score stayed. Writing more is not enough.", 7.0, 5.65, 5.4, 0.9, { size: 14 });
+    // No user-test data yet: show the real weak-spots screen (what the student answered) and the measured result.
+    image(s, shot("5-weak-spots.png"), 0.8, 1.85, 5.7, 4.85);
+    image(s, shot("8-before-after.png"), 6.9, 1.85, 5.7, 1.9);
+    card(s, 6.9, 3.95, 5.7, 1.3, C.yellow);
+    add(s, "3/10 → 6/10", 7.1, 4.0, 5.3, 0.6, { head: true, size: 26, color: C.indigo });
+    add(s, "A 4-sentence opinion, after answering its weak spots once", 7.1, 4.6, 5.3, 0.6, { size: 14 });
+    card(s, 6.9, 5.4, 5.7, 1.3, C.white);
+    add(s, "6/10 → 6/10", 7.1, 5.45, 5.3, 0.6, { head: true, size: 26, color: C.indigo });
+    add(s, "A longer draft that still dodged the hardest objection. Writing more is not enough.", 7.1, 6.05, 5.3, 0.6, { size: 14 });
   }
 }
-
 // 8. Can grow (5:25-5:45)
 {
   const s = slide(
