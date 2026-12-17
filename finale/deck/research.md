@@ -31,7 +31,10 @@ Content was rephrased for compliance with licensing restrictions.
 |---|---|
 | 17% lower grades once unrestricted GPT-4 was taken away; a tutor with safeguards largely avoided this | [Bastani et al., PNAS 2025](https://pmc.ncbi.nlm.nih.gov/articles/PMC12232635/) |
 | AI-assisted essay writers showed the weakest brain connectivity of three groups (preprint) | [Kosmyna et al., MIT Media Lab 2025](https://www.media.mit.edu/publications/your-brain-on-chatgpt/) |
-| 413,299 SPM 2025 candidates | Ministry of Education, reported by [Newswav](https://newswav.com/article/spm-2025-results-out-today-A2603_U9OXlw) |
+| 100% of 300 UKM Faculty of Medicine undergraduates had used AI chatbots; dependency rose with weekly hours and academic stress | [Frontiers in Education 2026, doi 10.3389/feduc.2026.1750324](https://www.frontiersin.org/journals/education/articles/10.3389/feduc.2026.1750324/full) |
+| MOHE: AI use that replaces students' thinking may be academic misconduct; universities urged to assess whether students can explain and defend their own work | Written parliamentary replies dated 3 Dec 2026, reported 4 Dec 2026: [Can students defend their own work?](https://malaysia.news.yahoo.com/students-defend-own-higher-education-014500364.html) |
+| About 1.2 million students in Malaysian higher education (Plan 2 on slide 8) | Ministry of Higher Education, minister's speech 2022 |
+| Not used: UTeM survey (87.2% had heard of ChatGPT) measures awareness, not use; HEPI 88% and Gerlich r = -0.68 are non-Malaysian samples | Replaced at the team's request with Malaysian sources |
 | Claude Haiku 4.5: USD 1 per million input tokens, USD 5 per million output tokens | [Claude model overview](https://platform.claude.com/docs/en/models/haiku-4-5/overview); same list price on Bedrock |
 | About 4,600 input and 900 output tokens for one full loop (estimate) | Measured per-call averages in `docs/model-comparison.md`, plus about 250 tokens per call for the Day 2 prompt rules |
 | 3/10 → 6/10 after one revision; 0 of 3 → 3 of 3 loop steps | `docs/improvement-measure.md` |
