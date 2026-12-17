@@ -82,23 +82,26 @@ function todo(s, text, x, y, w, h) {
 {
   const s = slide(
     "0:10-0:45 · Speaker: Fatin · C1 Why it matters.\n" +
-      "Say: \"At UKM, a survey of 300 undergraduates found every single one had used an AI chatbot, and the more hours they used it, the more dependent they became. Two weeks ago, on 3 December, our Higher Education Ministry told Parliament that AI which replaces a student's thinking may count as academic misconduct, and asked universities to check that students can explain and defend their own work. The research backs this up: in a randomised study, students given plain GPT-4 scored 17% lower once it was taken away, but a tutor with safeguards avoided most of that drop. ThinkFirst is that safeguard, and it trains exactly what the ministry asked for: defending your own work.\"\n" +
-      "Notes: the UKM sample is Faculty of Medicine students (medicine, nursing, emergency medicine); say 'at UKM', not 'all Malaysian students'. The ministry statement is a written parliamentary reply, not a new law. Bastani is the only non-Malaysian number; it is kept because it is the causal experiment.\n" +
-      "Sources: Prevalence of AI chatbot usage and factors associated with AI dependency among medical faculty undergraduate students, Frontiers in Education 2026, doi 10.3389/feduc.2026.1750324 (UKM, n=300). Ministry of Higher Education written parliamentary replies dated 3 Dec 2026, reported 4 Dec 2026 ('Can students defend their own work?'). Bastani et al. (2025). Generative AI without guardrails can harm learning. PNAS 122(26), doi 10.1073/pnas.2422633122."
+      "Say: \"A 2026 YouGov survey asked Malaysian students about AI. 97% use it to study. But only 33% are confident they are actually learning while they use it, the lowest of the nine countries in the survey. And half said they would let AI write their papers if there were no rules. On 3 December, our Higher Education Ministry told Parliament that universities should check that students can explain and defend their own work. That is exactly what ThinkFirst trains.\"\n" +
+      "Notes: the survey sample is 210 Malaysian STEM students (say 'Malaysian students in a YouGov survey', and say STEM if asked). 33% is 'very or extremely confident'. The ministry statement is guidance in a written parliamentary reply, not a law. If asked for causal evidence: Bastani et al., PNAS 2025, randomised, ~1,000 students: 17% lower grades once unrestricted GPT-4 was removed; a tutor with safeguards largely avoided it.\n" +
+      "Sources: Studiosity Global Student Wellbeing Survey 2026, conducted with YouGov, Malaysia and Singapore STEM excerpt (studiosity.com/blog/stem-students-in-malaysia-and-singapore-ai). Ministry of Higher Education written parliamentary replies dated 3 Dec 2026, reported 4 Dec 2026 ('Can students defend their own work?')."
   );
-  headline(s, "Malaysian students already lean on AI, and the ministry now wants them to defend their own work.", "The problem");
+  headline(s, "Almost every Malaysian student uses AI, but only 1 in 3 believes they are still learning.", "The problem");
   const facts = [
-    ["100%", C.indigo, "of 300 UKM undergraduates surveyed have used AI chatbots", "more weekly hours and more academic stress went with more dependency\nFrontiers in Education 2026 · UKM", C.white],
-    ["3 Dec", C.coral, "MOHE: AI that replaces a student's thinking may count as misconduct", "universities asked to check students can explain and defend their own work\nWritten parliamentary reply, 3 Dec 2026", C.mint],
-    ["17%", C.coral, "lower grades once unrestricted GPT\u20114 was taken away", "a tutor with safeguards largely avoided it\nBastani et al., PNAS 2025 · randomised, ~1,000 students", C.white],
+    ["97%", C.indigo, "of Malaysian students have used AI for study", "global: 88%"],
+    ["33%", C.coral, "are confident they are actually learning while using AI", "the lowest of the 9 countries surveyed; global: 45%"],
+    ["51%", C.coral, "would let AI write their papers if there were no rules", "global: 37%"],
   ];
-  facts.forEach(([num, col, what, src, fill], i) => {
+  facts.forEach(([num, col, what, note], i) => {
     const x = 0.8 + i * 4.1;
-    card(s, x, 1.95, 3.8, 4.7, fill);
-    add(s, num, x + 0.25, 2.1, 3.4, 1.3, { head: true, size: num.length > 4 ? 48 : 60, color: col, valign: "middle" });
-    add(s, what, x + 0.25, 3.55, 3.35, 1.3, { size: 18, bold: true });
-    add(s, src, x + 0.25, 4.95, 3.35, 1.6, { size: 12, color: C.ink2 });
+    card(s, x, 1.95, 3.8, 3.75, C.white);
+    add(s, num, x + 0.25, 2.05, 3.4, 1.2, { head: true, size: 60, color: col, valign: "middle" });
+    add(s, what, x + 0.25, 3.3, 3.35, 1.25, { size: 18, bold: true });
+    add(s, note, x + 0.25, 4.7, 3.35, 0.8, { size: 13, color: C.ink2 });
   });
+  add(s, "Source: Studiosity Global Student Wellbeing Survey 2026, conducted with YouGov (Malaysian STEM students, n = 210)", 0.8, 5.75, 12, 0.3, { size: 11, color: C.ink2 });
+  card(s, 0.8, 6.1, 12.0, 0.75, C.mint);
+  add(s, "3 Dec 2026, Higher Education Ministry to Parliament: universities should check that students can explain and defend their own work.", 1.05, 6.13, 11.6, 0.7, { size: 16, bold: true, valign: "middle" });
 }
 // 3. Before and After card (0:45-1:30, cut at 45 s)
 {
