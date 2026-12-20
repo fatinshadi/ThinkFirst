@@ -119,7 +119,7 @@ node scripts/test-essay-retry-handler.mjs    # the real handler against a fake B
 
 ## Team
 
-Fatin Shadi (lead), Cyristal Lissa, Amanda Ravenski. Universiti Malaysia Sarawak (UNIMAS).
+Fatin Shadi (lead)(dev), Cyristal Lissa, Amanda Ravenski. Universiti Malaysia Sarawak (UNIMAS).
 
 ## License
 
