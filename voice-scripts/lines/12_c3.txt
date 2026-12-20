@@ -1,1 +1,0 @@
-Built on AWS in the Malaysia region: CloudFront and S3, API Gateway and Lambda, with Amazon Bedrock at the core. No student text is logged.
